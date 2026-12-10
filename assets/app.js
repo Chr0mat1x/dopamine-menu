@@ -202,7 +202,7 @@ function applyTheme() {
   const theme = resolvedTheme();
   document.documentElement.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', theme === 'dark' ? '#0D0D0C' : '#F4F2EC');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#0B0B0B' : '#F4F4F4');
 }
 
 systemDark.addEventListener('change', () => {

@@ -18,6 +18,11 @@ local-first: state lives in `localStorage` under `menu.app.v1`.
   A generation counter in `overlay.dataset.gen` keeps a late close timeout from wiping a freshly opened sheet.
 - Undo is snapshot-based: stringify state before mutating, restore via `normalize()` in the toast action.
 - All user text goes through `esc()` before interpolation.
+- Strict monochrome: every colour comes from `--ink` / `--paper` / `--card` / `--muted` / `--line`
+  or a literal grey. `--accent` deliberately equals `--ink`, so accent marks read as ink marks.
+  Do not introduce a hue; express hierarchy with weight, rules, and inverted fills instead.
+- Destructive entry points are quiet underlined text buttons; only the confirm button in
+  `confirmSheet()` is inverted (`.btn.danger[data-confirm]`).
 - Type: heavy grotesk for display, instrument serif italic for accents, mono for meta labels.
   Keep hairline rules (1px `--line`) and tight letter-spacing; avoid generic rounded-card + shadow aesthetics.
 - After changing any cached asset, bump `CACHE` in `sw.js` (`menu-cache-vN`).
