@@ -796,11 +796,11 @@ html[data-theme='dark'] .wallpaper {
   margin-bottom: 5px;
 }
 .w-sec-name { font-size: 11.5px; font-weight: 700; letter-spacing: -0.01em; }
-.w-count { font-family: var(--mono); font-size: 9px; color: #8a877c; }
+.w-count { font-family: var(--mono); font-size: 9px; color: #8a8a8a; }
 .w-item { font-size: 10px; line-height: 1.5; padding: 0.5px 0; color: #3a3a3a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-item.done { color: #a3a3a3; text-decoration: line-through; }
 .widget-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding-top: 7px; border-top: 0.5px solid rgba(11, 11, 11, 0.18); }
-.w-brand { font-family: var(--mono); font-size: 7px; letter-spacing: 0.22em; color: #8a877c; text-transform: uppercase; }
+.w-brand { font-family: var(--mono); font-size: 7px; letter-spacing: 0.22em; color: #8a8a8a; text-transform: uppercase; }
 .w-logo { display: flex; flex-direction: column; align-items: flex-start; line-height: 0.76; }
 .w-logo b { font-size: 8.5px; font-weight: 800; letter-spacing: -0.06em; }
 .widget.small { width: min(220px, 58%); aspect-ratio: 1; display: flex; flex-direction: column; }
