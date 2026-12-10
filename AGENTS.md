@@ -1,0 +1,35 @@
+# Menu — project notes
+
+A dopamine-menu PWA. Static files, no build step, no dependencies. Everything is
+local-first: state lives in `localStorage` under `menu.app.v1`.
+
+## Layout
+
+- `index.html` — single entry, mounts `#app`, `#overlay-root`, `#toast-root`.
+- `assets/app.js` — all logic and views (`render()` switches on `parseRoute()`), ~1.7k lines.
+- `assets/styles.css` — design system: tokens in `:root` / `[data-theme='dark']`, then components, then breakpoints.
+- `sw.js` — precache + cache-first for same-origin GETs, network-first for navigations.
+- `manifest.webmanifest`, `icons/` — install assets (192, 512, maskable, apple-touch).
+
+## Conventions
+
+- ES modules, no framework. Views return HTML strings; state mutations call `save()` then `render()`.
+- Sheets go through `openSheet()` / `closeSheet()`; `closeSheet(true)` is instant, otherwise it animates for 220 ms.
+  A generation counter in `overlay.dataset.gen` keeps a late close timeout from wiping a freshly opened sheet.
+- Undo is snapshot-based: stringify state before mutating, restore via `normalize()` in the toast action.
+- All user text goes through `esc()` before interpolation.
+- Type: heavy grotesk for display, instrument serif italic for accents, mono for meta labels.
+  Keep hairline rules (1px `--line`) and tight letter-spacing; avoid generic rounded-card + shadow aesthetics.
+- After changing any cached asset, bump `CACHE` in `sw.js` (`menu-cache-vN`).
+
+## Checks
+
+```sh
+node --check assets/app.js && node --check sw.js
+python3 -m http.server 12000        # then open http://localhost:12000/
+```
+
+Playwright is available (`pip install playwright`, use `executable_path="/usr/bin/chromium"`,
+`args=["--no-sandbox"]`) for screenshots, console-error checks, offline reload, and
+service-worker assertions. `python3 -m http.server` sets no cache headers, so a reload
+picks up changes immediately.
