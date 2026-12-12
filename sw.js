@@ -1,14 +1,16 @@
-const CACHE = 'menu-cache-v14';
+const CACHE = 'menu-cache-v17';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './assets/styles.css',
   './assets/app.js',
-  './assets/fonts/schibsted-grotesk-latin.woff2',
-  './assets/fonts/dm-mono-400-latin.woff2',
-  './assets/fonts/dm-mono-500-latin.woff2',
-  './assets/fonts/instrument-serif-italic-latin.woff2',
+  './assets/fonts/intertight-cyrillic.woff2',
+  './assets/fonts/intertight-latin.woff2',
+  './assets/fonts/playfair-cyrillic.woff2',
+  './assets/fonts/playfair-latin.woff2',
+  './assets/fonts/jetbrains-cyrillic.woff2',
+  './assets/fonts/jetbrains-latin.woff2',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',

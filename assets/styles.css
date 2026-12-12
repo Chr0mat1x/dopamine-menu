@@ -4,32 +4,52 @@
    --------------------------------------------------------------- */
 
 @font-face {
-  font-family: 'Schibsted';
-  src: url('fonts/schibsted-grotesk-latin.woff2') format('woff2');
+  font-family: 'Inter Tight';
+  src: url('fonts/intertight-cyrillic.woff2') format('woff2');
   font-weight: 400 900;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 @font-face {
-  font-family: 'DM Mono';
-  src: url('fonts/dm-mono-400-latin.woff2') format('woff2');
-  font-weight: 400;
+  font-family: 'Inter Tight';
+  src: url('fonts/intertight-latin.woff2') format('woff2');
+  font-weight: 400 900;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'DM Mono';
-  src: url('fonts/dm-mono-500-latin.woff2') format('woff2');
+  font-family: 'Playfair Display';
+  src: url('fonts/playfair-cyrillic.woff2') format('woff2');
   font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Instrument Serif';
-  src: url('fonts/instrument-serif-italic-latin.woff2') format('woff2');
-  font-weight: 400;
   font-style: italic;
   font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Playfair Display';
+  src: url('fonts/playfair-latin.woff2') format('woff2');
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('fonts/jetbrains-cyrillic.woff2') format('woff2');
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('fonts/jetbrains-latin.woff2') format('woff2');
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 :root {
@@ -46,9 +66,9 @@
   --shadow: 0 1px 2px rgba(11, 11, 11, 0.05), 0 18px 40px -24px rgba(11, 11, 11, 0.28);
   --shadow-lift: 0 2px 4px rgba(11, 11, 11, 0.05), 0 28px 50px -26px rgba(11, 11, 11, 0.36);
 
-  --font: 'Schibsted', ui-sans-serif, -apple-system, 'Segoe UI', sans-serif;
-  --mono: 'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  --serif: 'Instrument Serif', Georgia, serif;
+  --font: 'Inter Tight', ui-sans-serif, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --serif: 'Playfair Display', Georgia, serif;
 
   --r-lg: 24px;
   --r-md: 16px;
@@ -139,8 +159,9 @@ html[data-theme='dark'] .wallpaper {
 .display i, .display em {
   font-family: var(--serif);
   font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.015em;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  padding-left: 0.13em;
 }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); }
