@@ -4,7 +4,7 @@
    ------------------------------------------------------------------ */
 
 const STORE_KEY = 'menu.app.v1';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -32,6 +32,8 @@ const UNITS = {
   items: ['пункт', 'пункта', 'пунктов'],
   sections: ['раздел', 'раздела', 'разделов'],
 };
+const sectionName = (menu, section) =>
+  section.title || (menu.kind === 'list' ? 'Список' : 'Без названия');
 const countLabel = (n, unit) => {
   const [one, few, many] = UNITS[unit] || UNITS.items;
   return `${n} ${ruPlural(n, one, few, many)}`;
@@ -84,7 +86,7 @@ function seedState() {
         title: 'Моё меню',
         kind: 'menu',
         unit: 'ideas',
-        note: 'Мелочи, от которых лучше, чем от скроллинга.',
+        note: 'Мелкие дела, которые приятнее скроллинга.',
         updatedAt: Date.now(),
         sections: defaultSections(),
       },
@@ -138,31 +140,81 @@ function seedState() {
   };
 }
 
+const SAMPLE_IDS = new Set(['m-dopamine', 'm-cafes', 'm-piano']);
+const LEGACY_SAMPLE_TEXT = new Map(Object.entries({
+  'My Menu': 'Моё меню',
+  'Small things that feel better than scrolling.': 'Мелкие дела, которые приятнее скроллинга.',
+  Starters: 'Закуски',
+  Stretch: 'Потянуться',
+  'Do push ups': 'Сделать отжимания',
+  'Make a cup of coffee': 'Сварить кофе',
+  'Take a cold shower': 'Принять холодный душ',
+  Mains: 'Основное',
+  'Read a book': 'Почитать книгу',
+  'Play keyboard': 'Поиграть на клавишах',
+  'Go for a walk': 'Прогуляться',
+  'Learn a song': 'Разучить песню',
+  'Clean my room': 'Убрать комнату',
+  Sides: 'Гарниры',
+  'Listen to music': 'Послушать музыку',
+  'Listen to podcast': 'Послушать подкаст',
+  'Listen to audiobook': 'Послушать аудиокнигу',
+  Desserts: 'Десерты',
+  'Watch YouTube': 'Посмотреть YouTube',
+  'Watch TV': 'Посмотреть телевизор',
+  'Watch a movie': 'Посмотреть фильм',
+  'Play video game': 'Поиграть в игру',
+  'Eat dark chocolate': 'Съесть тёмный шоколад',
+  Specials: 'Особое',
+  'Go to the cinema': 'Сходить в кино',
+  'Get a wishlist item': 'Купить из вишлиста',
+  'Take a vacation': 'Взять отпуск',
+  Cafes: 'Кафе',
+  'Order something new next time.': 'В следующий раз закажите что-то новое.',
+  'Beauty World · oat flat white': 'Beauty World · овсяный флэт уайт',
+  'Guthrie House · pour over': 'Guthrie House · пуровер',
+  'Plaza Singapura · kouign-amann': 'Plaza Singapura · куинь-аман',
+  'Sophia Road · pistachio gelato': 'Sophia Road · фисташковое джелато',
+  'Toa Payoh · dirty matcha': 'Toa Payoh · грязная матча',
+  'Coronation Plaza · coconut latte': 'Coronation Plaza · кокосовый латте',
+  Piano: 'Пианино',
+  'Pieces worth learning, one bar at a time.': 'Пьесы, которые стоит выучить, такт за тактом.',
+}));
+let migratedLocale = false;
+const legacyText = (menu, value) => {
+  const translated = SAMPLE_IDS.has(menu.id) && LEGACY_SAMPLE_TEXT.get(value);
+  if (translated) migratedLocale = true;
+  return translated || value;
+};
+
 function normalize(raw) {
   const base = seedState();
   const state = { ...base, ...raw };
   state.settings = { ...base.settings, ...(raw.settings || {}) };
   state.hits = Array.isArray(raw.hits) ? raw.hits : [];
-  state.menus = (Array.isArray(raw.menus) ? raw.menus : []).map((m) => ({
-    id: m.id || uid(),
-    title: String(m.title || 'Без названия'),
-    kind: m.kind === 'list' ? 'list' : 'menu',
-    unit: m.unit || (m.kind === 'list' ? 'items' : 'ideas'),
-    note: m.note || '',
-    updatedAt: m.updatedAt || Date.now(),
-    sections: (Array.isArray(m.sections) ? m.sections : []).map((s) => ({
-      id: s.id || uid(),
-      title: String(s.title || ''),
-      items: (Array.isArray(s.items) ? s.items : []).map((it) => ({
-        id: it.id || uid(),
-        label: String(it.label || ''),
-        note: it.note || '',
-        tile: it.tile || '',
-        done: !!it.done,
-        doneAt: it.doneAt || null,
+  state.menus = (Array.isArray(raw.menus) ? raw.menus : []).map((rawMenu) => {
+    const m = { ...rawMenu, id: rawMenu.id || uid() };
+    return {
+      id: m.id,
+      title: String(legacyText(m, m.title) || 'Без названия'),
+      kind: m.kind === 'list' ? 'list' : 'menu',
+      unit: m.unit || (m.kind === 'list' ? 'items' : 'ideas'),
+      note: legacyText(m, m.note) || '',
+      updatedAt: m.updatedAt || Date.now(),
+      sections: (Array.isArray(m.sections) ? m.sections : []).map((s) => ({
+        id: s.id || uid(),
+        title: String(legacyText(m, s.title) || ''),
+        items: (Array.isArray(s.items) ? s.items : []).map((it) => ({
+          id: it.id || uid(),
+          label: String(legacyText(m, it.label) || ''),
+          note: legacyText(m, it.note) || '',
+          tile: it.tile || '',
+          done: !!it.done,
+          doneAt: it.doneAt || null,
+        })),
       })),
-    })),
-  }));
+    };
+  });
   return state;
 }
 
@@ -179,6 +231,7 @@ function loadState() {
 }
 
 let state = loadState() || seedState();
+if (migratedLocale) saveNow();
 
 let saveTimer = null;
 function save() {
@@ -323,7 +376,7 @@ function render(opts = {}) {
           ? 'Виджет — Меню'
           : route.name === 'settings'
             ? 'Настройки — Меню'
-            : 'Меню — допаминовое меню';
+            : 'Меню — дофаминовое меню';
 }
 
 function shell(route) {
@@ -346,7 +399,7 @@ function rail(route) {
   return `<header class="rail">
     <a class="brand" href="#/" aria-label="Меню — на главную">
       <span class="logo" aria-hidden="true"><span>ME</span><span>NU</span></span>
-      <span class="brand-meta"><b>Допаминовое меню</b><br>в кармане</span>
+      <span class="brand-meta"><b>Дофаминовое меню</b><br>в кармане</span>
     </a>
     <nav class="rail-nav" aria-label="Основное">
       <a class="nav-link" href="#/"${active('library')}><span class="ni">01</span>Библиотека</a>
@@ -374,16 +427,16 @@ function viewLibrary() {
 
   return `<div class="page">
     <header class="page-head">
-      <p class="eyebrow rise">Допаминовое меню в кармане</p>
+      <p class="eyebrow rise">Дофаминовое меню в кармане</p>
       <div class="head-row">
         <h1 class="display rise" style="--d:1">Мои <i>меню</i>.</h1>
-        <p class="lede rise" style="--d:2">Короткий список мелочей, от которых правда хорошо, чтобы следующая свободная минута не утекла в ленту.</p>
+        <p class="lede rise" style="--d:2">Короткий список мелочей, которые радуют. Чтобы свободная минута не утекла в ленту.</p>
       </div>
     </header>
 
     ${state.menus.length ? '' : `<div class="empty rise" style="margin-bottom:18px">
       <span class="big-serif">Полки пусты.</span>
-      <p>Начните с допаминового меню: пять разделов и несколько мелочей, которые вам правда нравятся.</p>
+      <p>Начните с дофаминового меню: пять разделов и несколько мелочей, которые вам правда нравятся.</p>
       <button class="btn primary" data-act="new-menu">Создать меню</button>
     </div>`}
 
@@ -400,7 +453,7 @@ function viewLibrary() {
       <div class="stat"><span class="v">${String(stats.count).padStart(2, '0')}</span><span class="k">${ruPlural(stats.count, 'хит', 'хита', 'хитов')} за неделю</span></div>
       <div class="stat"><span class="v">${stats.minutes}</span><span class="k">${ruPlural(stats.minutes, 'минута', 'минуты', 'минут')} без скроллинга</span></div>
       <div class="stat"><span class="v">${String(totalDone).padStart(2, '0')}</span><span class="k">отмечено</span></div>
-      <p class="quote">«Вам не нужно больше допамина. Нужны варианты получше.»</p>
+      <p class="quote">«Вам не нужно больше дофамина. Нужны варианты получше.»</p>
     </div>
   </div>`;
 }
@@ -463,10 +516,10 @@ function viewMenu(menu) {
       </div>
     </header>
 
-    ${total ? `<div class="sections">${menu.sections.map((section, i) => menuSection(menu, section, i)).join('')}</div>` : emptyMenu()}
+    ${total ? `<div class="sections">${menu.sections.map((section, i) => menuSection(menu, section, i)).join('')}</div>` : emptyMenu(menu)}
 
     <div class="menu-foot">
-      <span>Нажмите на идею, чтобы начать хит</span>
+      <span>${menu.kind === 'list' ? 'Нажмите на пункт, чтобы начать хит' : 'Нажмите на идею, чтобы начать хит'}</span>
       <span>Обновлено ${relativeTime(menu.updatedAt)}</span>
     </div>
   </div>`;
@@ -479,7 +532,7 @@ function menuSection(menu, section, index) {
       ${section.items.map((item) => menuItem(menu, section, item)).join('')}
       <li>
         <button class="add-idea" data-act="add-idea" data-menu="${menu.id}" data-sec="${section.id}">
-          <span class="plus">+</span><span>Добавить идею</span>
+          <span class="plus">+</span><span>Добавить ${menu.kind === 'list' ? 'пункт' : 'идею'}</span>
         </button>
       </li>
     </ul>
@@ -500,11 +553,11 @@ function menuItem(menu, section, item) {
   </li>`;
 }
 
-function emptyMenu() {
+function emptyMenu(menu) {
   return `<div class="empty rise">
     <span class="big-serif">Пустое меню.</span>
-    <p>Добавьте несколько мелочей, от которых хорошо. Впечатлять не обязательно.</p>
-    <button class="btn primary" data-act="new-idea-first">Добавить первую идею</button>
+    <p>Добавьте пару мелочей, от которых становится хорошо. Впечатлять не обязательно.</p>
+    <button class="btn primary" data-act="new-idea-first">${menu.kind === 'list' ? 'Добавить первый пункт' : 'Добавить первую идею'}</button>
   </div>`;
 }
 
@@ -534,8 +587,8 @@ function viewWidget() {
     <header class="page-head">
       <p class="eyebrow rise">На главном экране</p>
       <div class="head-row">
-        <h1 class="display rise" style="--d:1">Туда, где<br>вы это <i>увидите</i>.</h1>
-        <p class="lede rise" style="--d:2">Виджет держит меню на расстоянии одного взгляда: тянуться к экрану становится не за лентой, а за чем-то, от чего правда хорошо.</p>
+        <h1 class="display rise" style="--d:1">Всегда<br>на <i>виду</i>.</h1>
+        <p class="lede rise" style="--d:2">Меню живёт на главном экране: один взгляд — и вы тянетесь уже не за лентой, а за чем-то приятным.</p>
       </div>
     </header>
 
@@ -558,7 +611,7 @@ function viewWidget() {
           ${size === 'small' && menu ? `<div>
             <label class="field-label" for="widget-section">Раздел</label>
             <select class="field" id="widget-section" data-act="widget-section">
-              ${menu.sections.map((s) => `<option value="${s.id}" ${s.id === state.settings.widgetSectionId ? 'selected' : ''}>${esc(s.title || 'Без названия')}</option>`).join('')}
+              ${menu.sections.map((s) => `<option value="${s.id}" ${s.id === state.settings.widgetSectionId ? 'selected' : ''}>${esc(sectionName(menu, s))}</option>`).join('')}
             </select>
           </div>` : ''}
           <div>
@@ -576,7 +629,7 @@ function viewWidget() {
 
         <div class="panel" style="margin-top:26px">
           <div class="panel-title">Полезно знать</div>
-          <div class="row"><div><div class="r-label">Живой предпросмотр</div><div class="r-sub">Виджет повторяет ваше меню. Отметьте пункт — он обновится.</div></div></div>
+          <div class="row"><div><div class="r-label">Живой предпросмотр</div><div class="r-sub">Виджет повторяет ваше меню. Отметьте пункт — и он обновится.</div></div></div>
           <div class="row"><div><div class="r-label">Приватность</div><div class="r-sub">Всё остаётся в этом браузере. Ничего не отправляется.</div></div></div>
           <div class="row"><div><div class="r-label">Офлайн</div><div class="r-sub">После установки приложение открывается без связи.</div></div></div>
         </div>
@@ -609,7 +662,7 @@ function widgetHTML(menu, size) {
       menu.sections.find((s) => s.id === state.settings.widgetSectionId) ||
       menu.sections.find((s) => s.items.length) ||
       menu.sections[0];
-    return `<div class="widget small" aria-label="Widget preview">
+    return `<div class="widget small" aria-label="Предпросмотр виджета">
       <div class="w-sec">
         <div class="w-sec-head"><span class="w-sec-name">${esc(section?.title || menu.title)}</span><span class="w-count">${section ? section.items.length : 0}</span></div>
         ${(section?.items || []).slice(0, 4).map(wItem).join('')}
@@ -619,14 +672,14 @@ function widgetHTML(menu, size) {
   }
   const sections = menu.sections.filter((s) => s.items.length).slice(0, 6);
   if (sections.length <= 1) {
-    return `<div class="widget medium single" aria-label="Widget preview">
+    return `<div class="widget medium single" aria-label="Предпросмотр виджета">
       <div class="w-col" style="grid-column:1/-1">${sections.length ? wSection(sections[0], 6, menu.title) : '<div class="w-item">Здесь пока пусто.</div>'}</div>
       <div class="widget-foot"><span class="w-brand">${esc(menu.title)}</span>${wLogo()}</div>
     </div>`;
   }
   const half = Math.ceil(sections.length / 2) || 1;
   const cols = [sections.slice(0, half), sections.slice(half)];
-  return `<div class="widget medium" aria-label="Widget preview">
+  return `<div class="widget medium" aria-label="Предпросмотр виджета">
     ${cols.map((col) => `<div class="w-col">${col.map((s) => wSection(s, 4, menu.title)).join('')}</div>`).join('')}
     <div class="widget-foot" style="grid-column:1/-1"><span class="w-brand">${esc(menu.title)}</span>${wLogo()}</div>
   </div>`;
@@ -643,7 +696,7 @@ function viewSettings() {
     <header class="settings-head">
       <p class="eyebrow">Настройки</p>
       <h1 class="display">Под <i>себя</i>.</h1>
-      <p class="lede">Без аккаунта, без ленты, без чувства вины за серию. Меню живёт на этом устройстве и тихо ждёт, пока понадобится.</p>
+      <p class="lede">Без аккаунта, без ленты и без счётчика дней подряд. Меню живёт на этом устройстве и тихо ждёт, когда понадобится.</p>
     </header>
 
     <div class="panel">
@@ -687,7 +740,7 @@ function viewSettings() {
         <button class="btn" data-act="install">${icons.install}<span>${installed ? 'Установлено' : 'Установить'}</span></button>
       </div>
       <div class="row">
-        <div><div class="r-label">Как это работает</div><div class="r-sub">Что такое допаминовое меню и как им пользоваться.</div></div>
+        <div><div class="r-label">Как это работает</div><div class="r-sub">Что такое дофаминовое меню и как им пользоваться.</div></div>
         <button class="btn" data-act="how-it-works">Читать</button>
       </div>
     </div>
@@ -713,7 +766,7 @@ function viewSettings() {
     </div>
 
     <div class="about">
-      <span>Меню v${APP_VERSION} · для паузы между двумя скроллами</span>
+      <span>Меню v${APP_VERSION} · для паузы посреди скроллинга</span>
       <span>Локально. Без слежки.</span>
     </div>
   </div>`;
@@ -753,7 +806,7 @@ function editSection(menu, section, index) {
   const items = section.items
     .map((item) => `<div class="edit-item">
       <span class="bullet" aria-hidden="true"></span>
-      <input class="item-input ${item.note ? 'has-note' : ''}" value="${esc(item.label)}" data-act="edit-item-label" data-menu="${menu.id}" data-sec="${section.id}" data-item="${item.id}" maxlength="60" autocomplete="off" aria-label="Идея">
+      <input class="item-input ${item.note ? 'has-note' : ''}" value="${esc(item.label)}" data-act="edit-item-label" data-menu="${menu.id}" data-sec="${section.id}" data-item="${item.id}" maxlength="60" autocomplete="off" aria-label="${menu.kind === 'list' ? 'Пункт' : 'Идея'}">
       ${item.note ? '<span class="item-note-chip">ЗАМЕТКА</span>' : ''}
       <button class="mini-btn" data-act="item-sheet" data-menu="${menu.id}" data-sec="${section.id}" data-item="${item.id}" aria-label="Действия: ${esc(item.label)}">${icons.more}</button>
     </div>`)
@@ -771,7 +824,7 @@ function editSection(menu, section, index) {
     </div>
     <div class="edit-items">${items}</div>
     <form class="add-inline" data-form="add-item" data-menu="${menu.id}" data-sec="${section.id}">
-      <input name="label" placeholder="Добавить идею…" maxlength="60" autocomplete="off">
+      <input name="label" placeholder="Добавить ${menu.kind === 'list' ? 'пункт' : 'идею'}…" maxlength="60" autocomplete="off">
       <button class="btn" type="submit">Добавить</button>
     </form>
   </section>`;
@@ -917,15 +970,15 @@ function openItemSheet(menu, section, item) {
     </div>
     <div class="sheet-body">
       <div>
-        <span class="field-label">Начать хит</span>
+        <span class="field-label">Сколько минут</span>
         <div class="dur-row">
           ${[1, 5, 10, 20].map((m) => `<button class="chip ${m === defaultMin ? 'on' : ''}" data-hit="${m}">${m} мин</button>`).join('')}
         </div>
       </div>
-      <p class="hint">Хит — это несколько минут, когда вы делаете вещь, а не смотрите видео о ней.</p>
+      <p class="hint">Хит — несколько минут на что-то настоящее вместо видео о нём.</p>
     </div>
     <div class="sheet-actions">
-      <button class="btn primary block" data-hit="${defaultMin}">Начать хит · ${defaultMin} мин</button>
+      <button class="btn primary block" data-hit="${defaultMin}">Хит на ${defaultMin} мин</button>
       <div style="display:flex;gap:8px">
         <button class="btn block" data-toggle-done>${item.done ? 'Снять отметку' : 'Отметить готовым'}</button>
         <button class="btn block" data-edit-item>Изменить</button>
@@ -955,24 +1008,24 @@ function openAddIdeaSheet(menu, section) {
   if (!menu.sections.length) menu.sections.push({ id: uid(), title: menu.kind === 'list' ? '' : 'Новый раздел', items: [] });
   openSheet(
     `<div class="sheet-grab"></div>
-    <p class="eyebrow">Новая идея</p>
+    <p class="eyebrow">${menu.kind === 'list' ? 'Новый пункт' : 'Новая идея'}</p>
     <h2 class="sheet-title">Добавить в «${esc(menu.title)}»</h2>
     <form class="sheet-body" id="add-idea-form">
       <div>
-        <label class="field-label" for="ai-label">Идея</label>
-        <input class="field" id="ai-label" name="label" placeholder="Сварить кофе" maxlength="60" autocomplete="off" required>
+        <label class="field-label" for="ai-label">${menu.kind === 'list' ? 'Название' : 'Идея'}</label>
+        <input class="field" id="ai-label" name="label" placeholder="${menu.kind === 'list' ? 'Tiong Bahru Bakery' : 'Сварить кофе'}" maxlength="60" autocomplete="off" required>
       </div>
       <div>
         <label class="field-label" for="ai-note">Заметка — необязательно</label>
-        <input class="field" id="ai-note" name="note" placeholder="Где, с кем, зачем" maxlength="80" autocomplete="off">
+        <input class="field" id="ai-note" name="note" placeholder="${menu.kind === 'list' ? 'Адрес, впечатление, подробности' : 'Где, с кем, зачем'}" maxlength="80" autocomplete="off">
       </div>
       <div>
         <label class="field-label" for="ai-sec">Раздел</label>
         <select class="field" id="ai-sec" name="sec">
-          ${menu.sections.map((s) => `<option value="${s.id}" ${section && s.id === section.id ? 'selected' : ''}>${esc(s.title || 'Без названия')}</option>`).join('')}
+          ${menu.sections.map((s) => `<option value="${s.id}" ${section && s.id === section.id ? 'selected' : ''}>${esc(sectionName(menu, s))}</option>`).join('')}
         </select>
       </div>
-      <button class="btn primary block" type="submit">Добавить идею</button>
+      <button class="btn primary block" type="submit">Добавить ${menu.kind === 'list' ? 'пункт' : 'идею'}</button>
     </form>`,
     {
       onMount(sheet) {
@@ -986,7 +1039,7 @@ function openAddIdeaSheet(menu, section) {
           save();
           closeSheet();
           render({ keepScroll: true });
-          toast(`«${label}» добавлено`);
+          toast(`«${label}» ${menu.kind === 'list' ? 'добавлен' : 'добавлено'}`);
         });
       },
     }
@@ -1062,15 +1115,15 @@ function openMenuSheet(menu) {
 function openItemEditor(menu, section, item) {
   openSheet(
     `<div class="sheet-grab"></div>
-    <p class="eyebrow">Правка идеи</p>
+    <p class="eyebrow">${menu.kind === 'list' ? 'Правка пункта' : 'Правка идеи'}</p>
     <form class="sheet-body" id="item-edit-form">
       <div>
-        <label class="field-label" for="ie-label">Идея</label>
+        <label class="field-label" for="ie-label">${menu.kind === 'list' ? 'Название' : 'Идея'}</label>
         <input class="field" id="ie-label" name="label" value="${esc(item.label)}" maxlength="60" autocomplete="off">
       </div>
       <div>
         <label class="field-label" for="ie-note">Заметка — необязательно</label>
-        <input class="field" id="ie-note" name="note" value="${esc(item.note)}" placeholder="Где, с кем, зачем" maxlength="80" autocomplete="off">
+        <input class="field" id="ie-note" name="note" value="${esc(item.note)}" placeholder="${menu.kind === 'list' ? 'Адрес, впечатление, подробности' : 'Где, с кем, зачем'}" maxlength="80" autocomplete="off">
       </div>
       <div class="dur-row">
         <button type="button" class="chip" data-move="-1">↑ Выше</button>
@@ -1118,7 +1171,7 @@ function openItemEditor(menu, section, item) {
           save();
           closeSheet();
           render({ keepScroll: true });
-          toast('Идея удалена', 'Отменить', () => {
+          toast(`${menu.kind === 'list' ? 'Пункт удалён' : 'Идея удалена'}`, 'Отменить', () => {
             state = normalize(JSON.parse(snapshot));
             saveNow();
             render({ keepScroll: true });
@@ -1170,15 +1223,15 @@ function openHowItWorks() {
   openSheet(
     `<div class="sheet-grab"></div>
     <p class="eyebrow">Идея</p>
-    <h2 class="sheet-title">Что такое допаминовое меню?</h2>
+    <h2 class="sheet-title">Что такое дофаминовое меню?</h2>
     <div class="sheet-body">
-      <p class="hint" style="font-size:14px;color:var(--ink-soft)">Допаминовое меню — список небольших и доступных удовольствий, разложенных так же, как в ресторане раскладывают еду. Когда скучно, неусидчиво или рука тянется открыть очередную ленту, вы заказываете что-то из меню.</p>
+      <p class="hint" style="font-size:14px;color:var(--ink-soft)">Дофаминовое меню — список небольших и доступных удовольствий, разложенных так же, как в ресторане раскладывают еду. Когда скучно, неусидчиво или рука тянется открыть очередную ленту, вы заказываете что-то из меню.</p>
       <div class="row"><div><div class="r-label">Закуски</div><div class="r-sub">Быстрая перезагрузка. Меньше двух минут: потянуться, вода, солнце.</div></div></div>
       <div class="row"><div><div class="r-label">Основное</div><div class="r-sub">То, что требует настоящего времени и внимания.</div></div></div>
       <div class="row"><div><div class="r-label">Гарниры</div><div class="r-sub">Мелочи, которые хорошо идут с основным.</div></div></div>
       <div class="row"><div><div class="r-label">Десерты</div><div class="r-sub">Чистый комфорт. Радуйте себя намеренно, а не случайно.</div></div></div>
       <div class="row"><div><div class="r-label">Особое</div><div class="r-sub">Редкие радости. Пусть такими и остаются.</div></div></div>
-      <p class="hint" style="font-size:13px">Держите в каждом разделе по три-пять пунктов. Нажмите на идею, запустите таймер хита и отдайте ей всё внимание. Это всё приложение.</p>
+      <p class="hint" style="font-size:13px">Держите в каждом разделе по три–пять пунктов. Нажмите на идею, запустите таймер и отдайте ей всё внимание. Это всё приложение.</p>
     </div>
     <div class="sheet-actions"><button class="btn primary block" data-close>Закрыть</button></div>`
   );
@@ -1297,7 +1350,7 @@ function completeTimer() {
 function showTimerDone(label, minutes) {
   overlay.innerHTML = `<div class="timer is-done" role="dialog" aria-modal="true" aria-label="Хит закрыт">
     <div class="timer-top">
-      <span class="eyebrow">Хит закрыт</span>
+      <span class="eyebrow">Хит завершён</span>
       <button class="icon-btn" data-timer="close" aria-label="Закрыть таймер">${icons.close}</button>
     </div>
     <div class="timer-core" style="gap:14px">
@@ -1470,7 +1523,7 @@ function handleImport(file) {
       render();
       toast('Резервная копия восстановлена');
     } catch {
-      toast('Это не похоже на резервную копию «Меню»');
+      toast('Файл не похож на резервную копию');
     }
   };
   reader.readAsText(file);

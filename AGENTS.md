@@ -40,7 +40,7 @@ local-first: state lives in `localStorage` under `menu.app.v1`.
 
 `mobile/` is a Capacitor wrapper; web sources stay at the root and `mobile/scripts/sync-web.sh`
 copies them into `mobile/www`. See `mobile/README.md` for toolchain paths, build, and signing.
-The APK is published as `dist/menu-1.0.0.apk` (gitignored, served by the local web server).
+The APK is published as `dist/menu-1.1.0.apk` (gitignored, served by the local web server).
 
 `assets/app.js` detects the native shell through `window.Capacitor.isNativePlatform()`: it skips
 the service worker, reports itself as installed, and mirrors the theme onto the system bars via

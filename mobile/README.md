@@ -32,7 +32,7 @@ npm run build                        # sync web assets, cap sync, assembleDebug
 zipalign -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/menu.apk
 apksigner sign --ks keystore/menu-release.jks --ks-key-alias menu \
   --ks-pass pass:menu-release --key-pass pass:menu-release \
-  --out ../dist/menu-1.0.0.apk /tmp/menu.apk
+  --out ../dist/menu-1.1.0.apk /tmp/menu.apk
 ```
 
 `keystore/menu-release.jks` is ignored by git — back it up, or future builds will not install
