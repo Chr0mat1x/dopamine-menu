@@ -31,6 +31,20 @@ local-first: state lives in `localStorage` under `menu.app.v1`.
 - Russian labels run ~30% longer than English, so `.row` wraps (`flex-wrap` + `flex-basis: 100%` for
   `.dur-row`), `.seg` fills its container, and `.chip` labels are centred. Check every layout at 390 px.
 - After changing any cached asset, bump `CACHE` in `sw.js` (`menu-cache-vN`).
+- Fonts are Cyrillic-capable by necessity: Inter Tight (400–900), Playfair Display Italic (500)
+  and JetBrains Mono (400–600), each shipped as `cyrillic` + `latin` woff2. A latin-only face
+  silently falls back to a system font for every Russian glyph — check `assets/fonts/` before
+  swapping families.
+
+## Android shell
+
+`mobile/` is a Capacitor wrapper; web sources stay at the root and `mobile/scripts/sync-web.sh`
+copies them into `mobile/www`. See `mobile/README.md` for toolchain paths, build, and signing.
+The APK is published as `dist/menu-1.0.0.apk` (gitignored, served by the local web server).
+
+`assets/app.js` detects the native shell through `window.Capacitor.isNativePlatform()`: it skips
+the service worker, reports itself as installed, and mirrors the theme onto the system bars via
+the `ThemeBars` plugin.
 
 ## Checks
 

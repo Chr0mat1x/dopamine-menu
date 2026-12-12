@@ -216,11 +216,22 @@ function resolvedTheme() {
   return systemDark.matches ? 'dark' : 'light';
 }
 
+const nativeBridge = (() => {
+  const cap = window.Capacitor;
+  if (!cap || !cap.isNativePlatform?.()) return null;
+  try {
+    return cap.registerPlugin('ThemeBars');
+  } catch {
+    return null;
+  }
+})();
+
 function applyTheme() {
   const theme = resolvedTheme();
   document.documentElement.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', theme === 'dark' ? '#0B0B0B' : '#F4F4F4');
+  nativeBridge?.setTheme({ dark: theme === 'dark' }).catch(() => {});
 }
 
 systemDark.addEventListener('change', () => {
@@ -1482,7 +1493,9 @@ function restoreSamples() {
 /* ---------------- install / pwa ---------------- */
 
 const isStandalone = () =>
-  window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  window.Capacitor?.isNativePlatform?.() === true ||
+  window.matchMedia('(display-mode: standalone)').matches ||
+  window.navigator.standalone === true;
 
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', (event) => {
@@ -1507,6 +1520,8 @@ async function installApp() {
 }
 
 function registerServiceWorker() {
+  // The packaged app serves assets straight from the APK — a cache only risks staleness.
+  if (window.Capacitor?.isNativePlatform?.()) return;
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }

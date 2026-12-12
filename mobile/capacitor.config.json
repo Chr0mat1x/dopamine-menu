@@ -1,0 +1,10 @@
+{
+  "appId": "com.dopaminemenu.app",
+  "appName": "Меню",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#F4F4F4",
+    "webContentsDebuggingEnabled": false,
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
+}

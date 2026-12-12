@@ -1,0 +1,17 @@
+{
+  "name": "menu-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android shell for the Menu PWA",
+  "scripts": {
+    "sync:web": "bash ./scripts/sync-web.sh",
+    "build": "npm run sync:web && cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  }
+}

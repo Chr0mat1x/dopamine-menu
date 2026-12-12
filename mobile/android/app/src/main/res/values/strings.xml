@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Меню</string>
+    <string name="title_activity_main">Меню</string>
+    <string name="package_name">com.dopaminemenu.app</string>
+    <string name="custom_url_scheme">com.dopaminemenu.app</string>
+</resources>
