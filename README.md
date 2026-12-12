@@ -5,10 +5,10 @@
 [Скачать APK](https://github.com/Chr0mat1x/dopamine-menu/releases/latest) · [Открыть в браузере](https://chr0mat1x.github.io/dopamine-menu/) · [Страница приложения](site/index.html)
 
 <p>
-  <img src="site/img/01-library.png" width="200" alt="Библиотека меню">
-  <img src="site/img/02-menu.png" width="200" alt="Меню с разделами">
-  <img src="site/img/03-sheet.png" width="200" alt="Выбор длительности">
-  <img src="site/img/04-timer.png" width="200" alt="Таймер">
+  <img src="site/img/01-library.jpg" width="200" alt="Библиотека меню">
+  <img src="site/img/02-menu.jpg" width="200" alt="Меню с разделами">
+  <img src="site/img/03-sheet.jpg" width="200" alt="Выбор длительности">
+  <img src="site/img/04-timer.jpg" width="200" alt="Таймер">
 </p>
 
 ## Зачем ставить
