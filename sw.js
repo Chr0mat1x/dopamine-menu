@@ -1,4 +1,4 @@
-const CACHE = 'menu-cache-v8';
+const CACHE = 'menu-cache-v14';
 const ASSETS = [
   './',
   './index.html',

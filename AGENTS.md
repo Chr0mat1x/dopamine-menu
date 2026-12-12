@@ -25,6 +25,11 @@ local-first: state lives in `localStorage` under `menu.app.v1`.
   `confirmSheet()` is inverted (`.btn.danger[data-confirm]`).
 - Type: heavy grotesk for display, instrument serif italic for accents, mono for meta labels.
   Keep hairline rules (1px `--line`) and tight letter-spacing; avoid generic rounded-card + shadow aesthetics.
+- Copy is Russian only (`<html lang="ru">`, `manifest.lang`). There is no i18n layer — strings are
+  written inline. Counts go through `countLabel(n, unit)` / `ruPlural(n, one, few, many)`; add new
+  nouns to `UNITS` instead of concatenating words. Dates use `ru-RU` in `relativeTime()`.
+- Russian labels run ~30% longer than English, so `.row` wraps (`flex-wrap` + `flex-basis: 100%` for
+  `.dur-row`), `.seg` fills its container, and `.chip` labels are centred. Check every layout at 390 px.
 - After changing any cached asset, bump `CACHE` in `sw.js` (`menu-cache-vN`).
 
 ## Checks

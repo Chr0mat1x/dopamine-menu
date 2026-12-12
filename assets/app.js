@@ -17,7 +17,25 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 const esc = (value) =>
   String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const ruPlural = (n, one, few, many) => {
+  const mod10 = Math.abs(n) % 10;
+  const mod100 = Math.abs(n) % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+  return many;
+};
+
+const UNITS = {
+  ideas: ['идея', 'идеи', 'идей'],
+  places: ['место', 'места', 'мест'],
+  pieces: ['пьеса', 'пьесы', 'пьес'],
+  items: ['пункт', 'пункта', 'пунктов'],
+  sections: ['раздел', 'раздела', 'разделов'],
+};
+const countLabel = (n, unit) => {
+  const [one, few, many] = UNITS[unit] || UNITS.items;
+  return `${n} ${ruPlural(n, one, few, many)}`;
+};
 
 const icons = {
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -45,11 +63,11 @@ function defaultSections() {
     items: labels.map((label) => ({ id: uid(), label, done: false })),
   });
   return [
-    sec('Starters', ['Stretch', 'Do push ups', 'Make a cup of coffee', 'Take a cold shower']),
-    sec('Mains', ['Read a book', 'Play keyboard', 'Go for a walk', 'Learn a song', 'Clean my room']),
-    sec('Sides', ['Listen to music', 'Listen to podcast', 'Listen to audiobook']),
-    sec('Desserts', ['Watch YouTube', 'Watch TV', 'Watch a movie', 'Play video game', 'Eat dark chocolate']),
-    sec('Specials', ['Go to the cinema', 'Get a wishlist item', 'Take a vacation']),
+    sec('Закуски', ['Потянуться', 'Сделать отжимания', 'Сварить кофе', 'Принять холодный душ']),
+    sec('Основное', ['Почитать книгу', 'Поиграть на клавишах', 'Прогуляться', 'Разучить песню', 'Убрать комнату']),
+    sec('Гарниры', ['Послушать музыку', 'Послушать подкаст', 'Послушать аудиокнигу']),
+    sec('Десерты', ['Посмотреть YouTube', 'Посмотреть телевизор', 'Посмотреть фильм', 'Поиграть в игру', 'Съесть тёмный шоколад']),
+    sec('Особое', ['Сходить в кино', 'Купить из вишлиста', 'Взять отпуск']),
   ];
 }
 
@@ -63,37 +81,37 @@ function seedState() {
     menus: [
       {
         id: 'm-dopamine',
-        title: 'My Menu',
+        title: 'Моё меню',
         kind: 'menu',
         unit: 'ideas',
-        note: 'Small things that feel better than scrolling.',
+        note: 'Мелочи, от которых лучше, чем от скроллинга.',
         updatedAt: Date.now(),
         sections: defaultSections(),
       },
       {
         id: 'm-cafes',
-        title: 'Cafes',
+        title: 'Кафе',
         kind: 'list',
         unit: 'places',
-        note: 'Order something new next time.',
+        note: 'В следующий раз закажите что-то новое.',
         updatedAt: Date.now(),
         sections: [
           listSection([
-            { label: 'Shen', note: 'Beauty World · oat flat white' },
-            { label: 'The Commons', note: 'Guthrie House · pour over' },
-            { label: 'Tiong Bahru Bakery', note: 'Plaza Singapura · kouign-amann' },
-            { label: 'Twenty Grammes', note: 'Sophia Road · pistachio gelato' },
-            { label: 'Chateau', note: 'Toa Payoh · dirty matcha' },
-            { label: 'Luckin Coffee', note: 'Coronation Plaza · coconut latte' },
+            { label: 'Shen', note: 'Beauty World · овсяный флэт уайт' },
+            { label: 'The Commons', note: 'Guthrie House · пуровер' },
+            { label: 'Tiong Bahru Bakery', note: 'Plaza Singapura · куинь-аман' },
+            { label: 'Twenty Grammes', note: 'Sophia Road · фисташковое джелато' },
+            { label: 'Chateau', note: 'Toa Payoh · грязная матча' },
+            { label: 'Luckin Coffee', note: 'Coronation Plaza · кокосовый латте' },
           ]),
         ],
       },
       {
         id: 'm-piano',
-        title: 'Piano',
+        title: 'Пианино',
         kind: 'list',
         unit: 'pieces',
-        note: 'Pieces worth learning, one bar at a time.',
+        note: 'Пьесы, которые стоит выучить, такт за тактом.',
         updatedAt: Date.now(),
         sections: [
           listSection([
@@ -127,7 +145,7 @@ function normalize(raw) {
   state.hits = Array.isArray(raw.hits) ? raw.hits : [];
   state.menus = (Array.isArray(raw.menus) ? raw.menus : []).map((m) => ({
     id: m.id || uid(),
-    title: String(m.title || 'Untitled'),
+    title: String(m.title || 'Без названия'),
     kind: m.kind === 'list' ? 'list' : 'menu',
     unit: m.unit || (m.kind === 'list' ? 'items' : 'ideas'),
     note: m.note || '',
@@ -215,16 +233,16 @@ systemDark.addEventListener('change', () => {
 /* ---------------- dates ---------------- */
 
 function relativeTime(ts) {
-  if (!ts) return 'just now';
+  if (!ts) return 'только что';
   const diff = Date.now() - ts;
   const min = Math.round(diff / 60000);
-  if (min < 1) return 'just now';
-  if (min < 60) return `${min} min ago`;
+  if (min < 1) return 'только что';
+  if (min < 60) return `${min} мин назад`;
   const hours = Math.round(min / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return `${hours} ч назад`;
   const days = Math.round(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  if (days < 30) return `${days} дн назад`;
+  return new Date(ts).toLocaleDateString('ru-RU', { month: 'short', day: 'numeric' });
 }
 
 function weekStart() {
@@ -287,14 +305,14 @@ function render(opts = {}) {
   lastRouteKey = routeKey;
   document.title =
     route.name === 'menu' && findMenu(route.menuId)
-      ? `${findMenu(route.menuId).title} — Menu`
+      ? `${findMenu(route.menuId).title} — Меню`
       : route.name === 'edit'
-        ? 'Edit menu — Menu'
+        ? 'Правка меню — Меню'
         : route.name === 'widget'
-          ? 'Widget — Menu'
+          ? 'Виджет — Меню'
           : route.name === 'settings'
-            ? 'Settings — Menu'
-            : 'Menu — a dopamine menu';
+            ? 'Настройки — Меню'
+            : 'Меню — допаминовое меню';
 }
 
 function shell(route) {
@@ -315,22 +333,22 @@ function rail(route) {
   const active = (name) => (route.name === name ? ' aria-current="page"' : '');
   const installed = isStandalone();
   return `<header class="rail">
-    <a class="brand" href="#/" aria-label="Menu home">
+    <a class="brand" href="#/" aria-label="Меню — на главную">
       <span class="logo" aria-hidden="true"><span>ME</span><span>NU</span></span>
-      <span class="brand-meta"><b>Dopamine menu</b><br>for your pocket</span>
+      <span class="brand-meta"><b>Допаминовое меню</b><br>в кармане</span>
     </a>
-    <nav class="rail-nav" aria-label="Primary">
-      <a class="nav-link" href="#/"${active('library')}><span class="ni">01</span>Library</a>
-      <a class="nav-link" href="#/widget"${active('widget')}><span class="ni">02</span>Widget</a>
-      <a class="nav-link" href="#/settings"${active('settings')}><span class="ni">03</span>Settings</a>
+    <nav class="rail-nav" aria-label="Основное">
+      <a class="nav-link" href="#/"${active('library')}><span class="ni">01</span>Библиотека</a>
+      <a class="nav-link" href="#/widget"${active('widget')}><span class="ni">02</span>Виджет</a>
+      <a class="nav-link" href="#/settings"${active('settings')}><span class="ni">03</span>Настройки</a>
     </nav>
     <div class="rail-foot">
       <div class="stat-block">
-        <span class="eyebrow plain">This week</span>
-        <div class="big">${String(stats.count).padStart(2, '0')}<small>hits</small></div>
-        <div class="rail-tag">${plural(stats.minutes, 'minute')} off the feed</div>
+        <span class="eyebrow plain">На этой неделе</span>
+        <div class="big">${String(stats.count).padStart(2, '0')}<small>${ruPlural(stats.count, 'хит', 'хита', 'хитов')}</small></div>
+        <div class="rail-tag">${stats.minutes} ${ruPlural(stats.minutes, 'минута', 'минуты', 'минут')} без скроллинга</div>
       </div>
-      ${installed ? '<div class="rail-tag">Installed app</div>' : `<button class="btn subtle" data-act="install" style="justify-content:flex-start;padding:0;height:34px">${icons.install}<span>Install app</span></button>`}
+      ${installed ? '<div class="rail-tag">Приложение установлено</div>' : `<button class="btn subtle" data-act="install" style="justify-content:flex-start;padding:0;height:34px">${icons.install}<span>Установить приложение</span></button>`}
     </div>
   </header>`;
 }
@@ -345,33 +363,33 @@ function viewLibrary() {
 
   return `<div class="page">
     <header class="page-head">
-      <p class="eyebrow rise">A dopamine menu, in your pocket</p>
+      <p class="eyebrow rise">Допаминовое меню в кармане</p>
       <div class="head-row">
-        <h1 class="display rise" style="--d:1">My <i>menus</i>.</h1>
-        <p class="lede rise" style="--d:2">A short list of small things that actually feel good, so the next free minute doesn’t end up in a feed.</p>
+        <h1 class="display rise" style="--d:1">Мои <i>меню</i>.</h1>
+        <p class="lede rise" style="--d:2">Короткий список мелочей, от которых правда хорошо, чтобы следующая свободная минута не утекла в ленту.</p>
       </div>
     </header>
 
     ${state.menus.length ? '' : `<div class="empty rise" style="margin-bottom:18px">
-      <span class="big-serif">Nothing on the shelf.</span>
-      <p>Start with a dopamine menu — five sections, a few small things you actually like.</p>
-      <button class="btn primary" data-act="new-menu">Create a menu</button>
+      <span class="big-serif">Полки пусты.</span>
+      <p>Начните с допаминового меню: пять разделов и несколько мелочей, которые вам правда нравятся.</p>
+      <button class="btn primary" data-act="new-menu">Создать меню</button>
     </div>`}
 
     <div class="menu-grid">
       ${cards}
       <button class="new-card rise" data-act="new-menu" style="--d:${state.menus.length}">
         <span class="plus">+</span>
-        <span class="lbl">New menu</span>
+        <span class="lbl">Новое меню</span>
       </button>
     </div>
 
     <div class="stats-strip">
-      <div class="stat"><span class="v">${String(totalIdeas).padStart(2, '0')}</span><span class="k">things on the menu</span></div>
-      <div class="stat"><span class="v">${String(stats.count).padStart(2, '0')}</span><span class="k">hits this week</span></div>
-      <div class="stat"><span class="v">${stats.minutes}</span><span class="k">minutes off the feed</span></div>
-      <div class="stat"><span class="v">${String(totalDone).padStart(2, '0')}</span><span class="k">checked off</span></div>
-      <p class="quote">“You don’t need more dopamine. You need better options.”</p>
+      <div class="stat"><span class="v">${String(totalIdeas).padStart(2, '0')}</span><span class="k">${ruPlural(totalIdeas, 'пункт', 'пункта', 'пунктов')} в меню</span></div>
+      <div class="stat"><span class="v">${String(stats.count).padStart(2, '0')}</span><span class="k">${ruPlural(stats.count, 'хит', 'хита', 'хитов')} за неделю</span></div>
+      <div class="stat"><span class="v">${stats.minutes}</span><span class="k">${ruPlural(stats.minutes, 'минута', 'минуты', 'минут')} без скроллинга</span></div>
+      <div class="stat"><span class="v">${String(totalDone).padStart(2, '0')}</span><span class="k">отмечено</span></div>
+      <p class="quote">«Вам не нужно больше допамина. Нужны варианты получше.»</p>
     </div>
   </div>`;
 }
@@ -388,17 +406,17 @@ function menuCard(menu, index) {
   } else {
     preview = `<div class="card-preview">${menu.sections
       .slice(0, 6)
-      .map((s) => `<div class="card-sec"><span>${esc(s.title || 'Untitled')}</span><span class="n">${s.items.length}</span></div>`)
+      .map((s) => `<div class="card-sec"><span>${esc(s.title || 'Без названия')}</span><span class="n">${s.items.length}</span></div>`)
       .join('')}</div>`;
   }
   return `<a class="menu-card rise" style="--d:${index}" href="#/m/${menu.id}">
     <div>
-      <div class="card-kicker"><span class="idx">${String(index + 1).padStart(2, '0')}</span><span>${menu.kind === 'list' ? 'Collection' : 'Menu'}</span></div>
+      <div class="card-kicker"><span class="idx">${String(index + 1).padStart(2, '0')}</span><span>${menu.kind === 'list' ? 'Коллекция' : 'Меню'}</span></div>
       <h2 class="card-title">${esc(menu.title)}</h2>
       ${menu.note ? `<p class="card-note">${esc(menu.note)}</p>` : ''}
     </div>
     ${preview}
-    <div class="card-foot"><span>${total} ${menuNoun(menu)}</span><span><b>${done}</b> done</span></div>
+    <div class="card-foot"><span>${countLabel(total, menuNoun(menu))}</span><span>отмечено <b>${done}</b></span></div>
   </a>`;
 }
 
@@ -409,11 +427,15 @@ function viewMenu(menu) {
   const done = countDone(menu);
   const meta =
     menu.kind === 'list'
-      ? [`${total} ${menuNoun(menu)}`, `${done} done`]
-      : [`${menu.sections.length} sections`, `${total} ideas`, `${done} done`];
+      ? [countLabel(total, menuNoun(menu)), `отмечено ${done}`]
+      : [
+          countLabel(menu.sections.length, 'sections'),
+          countLabel(total, 'ideas'),
+          `отмечено ${done}`,
+        ];
 
   return `<div class="page ${menu.kind === 'list' ? 'page-list' : ''}">
-    <div class="crumb"><a href="#/">Library</a><span class="sep">/</span><span class="cur">${esc(menu.title)}</span></div>
+    <div class="crumb"><a href="#/">Библиотека</a><span class="sep">/</span><span class="cur">${esc(menu.title)}</span></div>
     <header class="menu-head">
       <div class="title-wrap">
         <h1 class="menu-title rise">${esc(menu.title)}</h1>
@@ -423,18 +445,18 @@ function viewMenu(menu) {
         </div>
       </div>
       <div class="menu-actions">
-        <button class="btn" data-act="surprise" data-menu="${menu.id}" title="Pick something for me">${icons.shuffle}<span class="lbl">Surprise me</span></button>
-        <button class="btn" data-act="widget-for" data-menu="${menu.id}" aria-label="Widget">${icons.grid}<span class="lbl">Widget</span></button>
-        <a class="btn" href="#/m/${menu.id}/edit" aria-label="Edit menu">${icons.edit}<span class="lbl">Edit</span></a>
-        <button class="icon-btn" data-act="menu-more" data-menu="${menu.id}" aria-label="More options">${icons.more}</button>
+        <button class="btn" data-act="surprise" data-menu="${menu.id}" title="Выбрать за меня">${icons.shuffle}<span class="lbl">Наугад</span></button>
+        <button class="btn" data-act="widget-for" data-menu="${menu.id}" aria-label="Виджет">${icons.grid}<span class="lbl">Виджет</span></button>
+        <a class="btn" href="#/m/${menu.id}/edit" aria-label="Изменить меню">${icons.edit}<span class="lbl">Правка</span></a>
+        <button class="icon-btn" data-act="menu-more" data-menu="${menu.id}" aria-label="Ещё">${icons.more}</button>
       </div>
     </header>
 
     ${total ? `<div class="sections">${menu.sections.map((section, i) => menuSection(menu, section, i)).join('')}</div>` : emptyMenu()}
 
     <div class="menu-foot">
-      <span>Tap an idea to start a hit</span>
-      <span>Updated ${relativeTime(menu.updatedAt)}</span>
+      <span>Нажмите на идею, чтобы начать хит</span>
+      <span>Обновлено ${relativeTime(menu.updatedAt)}</span>
     </div>
   </div>`;
 }
@@ -446,7 +468,7 @@ function menuSection(menu, section, index) {
       ${section.items.map((item) => menuItem(menu, section, item)).join('')}
       <li>
         <button class="add-idea" data-act="add-idea" data-menu="${menu.id}" data-sec="${section.id}">
-          <span class="plus">+</span><span>Add idea</span>
+          <span class="plus">+</span><span>Добавить идею</span>
         </button>
       </li>
     </ul>
@@ -469,18 +491,18 @@ function menuItem(menu, section, item) {
 
 function emptyMenu() {
   return `<div class="empty rise">
-    <span class="big-serif">An empty menu.</span>
-    <p>Add a few small things that feel good. They don’t have to be impressive.</p>
-    <button class="btn primary" data-act="new-idea-first">Add the first idea</button>
+    <span class="big-serif">Пустое меню.</span>
+    <p>Добавьте несколько мелочей, от которых хорошо. Впечатлять не обязательно.</p>
+    <button class="btn primary" data-act="new-idea-first">Добавить первую идею</button>
   </div>`;
 }
 
 function viewMissing() {
   return `<div class="page">
     <div class="empty" style="margin-top:12vh">
-      <span class="big-serif">Off the menu.</span>
-      <p>That menu doesn’t exist on this device anymore.</p>
-      <a class="btn primary" href="#/">Back to library</a>
+      <span class="big-serif">Нет в меню.</span>
+      <p>Этого меню больше нет на этом устройстве.</p>
+      <a class="btn primary" href="#/">В библиотеку</a>
     </div>
   </div>`;
 }
@@ -499,10 +521,10 @@ function viewWidget() {
 
   return `<div class="page">
     <header class="page-head">
-      <p class="eyebrow rise">On your home screen</p>
+      <p class="eyebrow rise">На главном экране</p>
       <div class="head-row">
-        <h1 class="display rise" style="--d:1">Put it where<br>you’ll <i>see</i> it.</h1>
-        <p class="lede rise" style="--d:2">The widget keeps your menu one glance away, so reaching for a screen becomes reaching for something that actually feels good.</p>
+        <h1 class="display rise" style="--d:1">Туда, где<br>вы это <i>увидите</i>.</h1>
+        <p class="lede rise" style="--d:2">Виджет держит меню на расстоянии одного взгляда: тянуться к экрану становится не за лентой, а за чем-то, от чего правда хорошо.</p>
       </div>
     </header>
 
@@ -517,35 +539,35 @@ function viewWidget() {
       <div class="rise" style="--d:3">
         <div class="widget-controls">
           <div>
-            <label class="field-label" for="widget-menu">What the widget shows</label>
+            <label class="field-label" for="widget-menu">Что показывать</label>
             <select class="field" id="widget-menu" data-act="widget-menu">
               ${state.menus.map((m) => `<option value="${m.id}" ${m.id === menu?.id ? 'selected' : ''}>${esc(m.title)}</option>`).join('')}
             </select>
           </div>
           ${size === 'small' && menu ? `<div>
-            <label class="field-label" for="widget-section">Section</label>
+            <label class="field-label" for="widget-section">Раздел</label>
             <select class="field" id="widget-section" data-act="widget-section">
-              ${menu.sections.map((s) => `<option value="${s.id}" ${s.id === state.settings.widgetSectionId ? 'selected' : ''}>${esc(s.title || 'Untitled')}</option>`).join('')}
+              ${menu.sections.map((s) => `<option value="${s.id}" ${s.id === state.settings.widgetSectionId ? 'selected' : ''}>${esc(s.title || 'Без названия')}</option>`).join('')}
             </select>
           </div>` : ''}
           <div>
-            <span class="field-label">Size</span>
-            <div class="seg" role="group" aria-label="Widget size">
-              <button data-act="widget-size" data-size="medium" aria-pressed="${size === 'medium'}">Medium</button>
-              <button data-act="widget-size" data-size="small" aria-pressed="${size === 'small'}">Small</button>
+            <span class="field-label">Размер</span>
+            <div class="seg" role="group" aria-label="Размер виджета">
+              <button data-act="widget-size" data-size="medium" aria-pressed="${size === 'medium'}">Средний</button>
+              <button data-act="widget-size" data-size="small" aria-pressed="${size === 'small'}">Малый</button>
             </div>
           </div>
-          <button class="btn primary block" data-act="install">${icons.install}<span>${installed ? 'App installed' : 'Add to home screen'}</span></button>
+          <button class="btn primary block" data-act="install">${icons.install}<span>${installed ? 'Приложение установлено' : 'На главный экран'}</span></button>
           <p class="hint">${installed
-            ? 'Long-press your home screen, tap the plus, and choose Menu to drop the widget in place.'
-            : 'On iPhone: Share → Add to Home Screen. On Android: menu → Install app. Then add the Menu widget from your home screen.'}</p>
+            ? 'Зажмите главный экран, нажмите плюс и выберите «Меню», чтобы поставить виджет.'
+            : 'На iPhone: «Поделиться» → «На экран Домой». На Android: меню → «Установить приложение». Потом добавьте виджет «Меню» с главного экрана.'}</p>
         </div>
 
         <div class="panel" style="margin-top:26px">
-          <div class="panel-title">Good to know</div>
-          <div class="row"><div><div class="r-label">Live preview</div><div class="r-sub">The widget mirrors your menu. Check something off and it updates.</div></div></div>
-          <div class="row"><div><div class="r-label">Privacy</div><div class="r-sub">Everything stays in this browser. Nothing is uploaded.</div></div></div>
-          <div class="row"><div><div class="r-label">Offline</div><div class="r-sub">Once installed, the app opens without a connection.</div></div></div>
+          <div class="panel-title">Полезно знать</div>
+          <div class="row"><div><div class="r-label">Живой предпросмотр</div><div class="r-sub">Виджет повторяет ваше меню. Отметьте пункт — он обновится.</div></div></div>
+          <div class="row"><div><div class="r-label">Приватность</div><div class="r-sub">Всё остаётся в этом браузере. Ничего не отправляется.</div></div></div>
+          <div class="row"><div><div class="r-label">Офлайн</div><div class="r-sub">После установки приложение открывается без связи.</div></div></div>
         </div>
       </div>
     </div>
@@ -560,7 +582,7 @@ function wLogo() {
   return '<span class="w-logo" aria-hidden="true"><b>ME</b><b>NU</b></span>';
 }
 
-function wSection(section, limit, fallback = 'Menu') {
+function wSection(section, limit, fallback = 'Меню') {
   return `<div class="w-sec">
     <div class="w-sec-head"><span class="w-sec-name">${esc(section.title || fallback)}</span><span class="w-count">${section.items.length}</span></div>
     ${section.items.slice(0, limit).map(wItem).join('')}
@@ -569,7 +591,7 @@ function wSection(section, limit, fallback = 'Menu') {
 
 function widgetHTML(menu, size) {
   if (!menu) {
-    return '<div class="widget medium"><div class="w-item">Nothing on the menu yet.</div></div>';
+    return '<div class="widget medium"><div class="w-item">В меню пока пусто.</div></div>';
   }
   if (size === 'small') {
     const section =
@@ -581,13 +603,13 @@ function widgetHTML(menu, size) {
         <div class="w-sec-head"><span class="w-sec-name">${esc(section?.title || menu.title)}</span><span class="w-count">${section ? section.items.length : 0}</span></div>
         ${(section?.items || []).slice(0, 4).map(wItem).join('')}
       </div>
-      <div class="widget-foot"><span class="w-brand">Menu</span>${wLogo()}</div>
+      <div class="widget-foot"><span class="w-brand">Меню</span>${wLogo()}</div>
     </div>`;
   }
   const sections = menu.sections.filter((s) => s.items.length).slice(0, 6);
   if (sections.length <= 1) {
     return `<div class="widget medium single" aria-label="Widget preview">
-      <div class="w-col" style="grid-column:1/-1">${sections.length ? wSection(sections[0], 6, menu.title) : '<div class="w-item">Nothing here yet.</div>'}</div>
+      <div class="w-col" style="grid-column:1/-1">${sections.length ? wSection(sections[0], 6, menu.title) : '<div class="w-item">Здесь пока пусто.</div>'}</div>
       <div class="widget-foot"><span class="w-brand">${esc(menu.title)}</span>${wLogo()}</div>
     </div>`;
   }
@@ -608,74 +630,80 @@ function viewSettings() {
 
   return `<div class="page page-settings">
     <header class="settings-head">
-      <p class="eyebrow">Preferences</p>
-      <h1 class="display">Set it <i>up</i>.</h1>
-      <p class="lede">No account, no feed, no streak guilt. Menu lives on this device and waits quietly until you need it.</p>
+      <p class="eyebrow">Настройки</p>
+      <h1 class="display">Под <i>себя</i>.</h1>
+      <p class="lede">Без аккаунта, без ленты, без чувства вины за серию. Меню живёт на этом устройстве и тихо ждёт, пока понадобится.</p>
     </header>
 
     <div class="panel">
-      <div class="panel-title">Appearance</div>
+      <div class="panel-title">Оформление</div>
       <div class="row">
-        <div><div class="r-label">Theme</div><div class="r-sub">Follow the system or pick one.</div></div>
-        <div class="seg" role="group" aria-label="Theme">
-          ${['system', 'light', 'dark'].map((t) => `<button data-act="set-theme" data-theme="${t}" aria-pressed="${s.theme === t}">${t}</button>`).join('')}
+        <div><div class="r-label">Тема</div><div class="r-sub">Как в системе или на выбор.</div></div>
+        <div class="seg" role="group" aria-label="Тема">
+          ${[
+            ['system', 'Система'],
+            ['light', 'Светлая'],
+            ['dark', 'Тёмная'],
+          ]
+            .map(([id, label]) => `<button data-act="set-theme" data-theme="${id}" aria-pressed="${s.theme === id}">${label}</button>`)
+            .join('')}
         </div>
       </div>
     </div>
 
     <div class="panel">
-      <div class="panel-title">Hits</div>
+      <div class="panel-title">Хиты</div>
       <div class="row">
-        <div><div class="r-label">Default timer</div><div class="r-sub">Pre-selected when you tap an idea.</div></div>
-        <div class="dur-row">${[1, 5, 10, 20].map((m) => `<button class="chip ${s.defaultMinutes === m ? 'on' : ''}" data-act="set-default" data-min="${m}">${m} min</button>`).join('')}</div>
+        <div><div class="r-label">Таймер по умолчанию</div><div class="r-sub">Выбирается, когда вы нажимаете на идею.</div></div>
+        <div class="dur-row">${[1, 5, 10, 20].map((m) => `<button class="chip ${s.defaultMinutes === m ? 'on' : ''}" data-act="set-default" data-min="${m}">${m} мин</button>`).join('')}</div>
       </div>
       <div class="row">
         <div style="flex:1;min-width:0">
-          <div class="r-label">Recent hits</div>
+          <div class="r-label">Последние хиты</div>
           ${recent.length
             ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">${recent
-                .map((h) => `<div style="display:flex;justify-content:space-between;gap:12px;font-size:12.5px"><span class="muted">${esc(h.label)}</span><span class="mono muted" style="white-space:nowrap">${h.minutes ? `${h.minutes} min · ` : ''}${relativeTime(h.at)}</span></div>`)
+                .map((h) => `<div style="display:flex;justify-content:space-between;gap:12px;font-size:12.5px"><span class="muted">${esc(h.label)}</span><span class="mono muted" style="white-space:nowrap">${h.minutes ? `${h.minutes} мин · ` : ''}${relativeTime(h.at)}</span></div>`)
                 .join('')}</div>`
-            : '<div class="r-sub">Nothing yet. Tap an idea on your menu and sit with it for a few minutes.</div>'}
+            : '<div class="r-sub">Пока пусто. Нажмите на идею в меню и посидите с ней пару минут.</div>'}
         </div>
       </div>
     </div>
 
     <div class="panel">
-      <div class="panel-title">App</div>
+      <div class="panel-title">Приложение</div>
       <div class="row">
-        <div><div class="r-label">Install</div><div class="r-sub">${installed ? 'Installed on this device.' : 'Add Menu to your home screen and run it offline.'}</div></div>
-        <button class="btn" data-act="install">${icons.install}<span>${installed ? 'Installed' : 'Install'}</span></button>
+        <div><div class="r-label">Установка</div><div class="r-sub">${installed ? 'Установлено на этом устройстве.' : 'Меню на главный экран — и работает без сети.'}</div></div>
+        <button class="btn" data-act="install">${icons.install}<span>${installed ? 'Установлено' : 'Установить'}</span></button>
       </div>
       <div class="row">
-        <div><div class="r-label">How it works</div><div class="r-sub">What a dopamine menu is and how to use one.</div></div>
-        <button class="btn" data-act="how-it-works">Read</button>
+        <div><div class="r-label">Как это работает</div><div class="r-sub">Что такое допаминовое меню и как им пользоваться.</div></div>
+        <button class="btn" data-act="how-it-works">Читать</button>
       </div>
     </div>
 
     <div class="panel">
-      <div class="panel-title">Your data</div>
+      <div class="panel-title">Ваши данные</div>
       <div class="row">
-        <div><div class="r-label">Export</div><div class="r-sub">Download a JSON backup of your menus and hits.</div></div>
-        <button class="btn" data-act="export">Export</button>
+        <div><div class="r-label">Экспорт</div><div class="r-sub">Скачать резервную копию меню и хитов в JSON.</div></div>
+        <button class="btn" data-act="export">Скачать</button>
       </div>
       <div class="row">
-        <div><div class="r-label">Import</div><div class="r-sub">Restore from a Menu backup file.</div></div>
-        <label class="btn" style="cursor:pointer">Import<input type="file" accept="application/json,.json" data-act="import-file" hidden></label>
+        <div><div class="r-label">Импорт</div><div class="r-sub">Восстановить из файла резервной копии.</div></div>
+        <label class="btn" style="cursor:pointer">Импорт<input type="file" accept="application/json,.json" data-act="import-file" hidden></label>
       </div>
       <div class="row">
-        <div><div class="r-label">Restore samples</div><div class="r-sub">Bring back the starter menus without touching your own.</div></div>
-        <button class="btn" data-act="restore-samples">Restore</button>
+        <div><div class="r-label">Вернуть примеры</div><div class="r-sub">Стартовые меню вернутся, ваши останутся на месте.</div></div>
+        <button class="btn" data-act="restore-samples">Вернуть</button>
       </div>
       <div class="row">
-        <div><div class="r-label" style="color:var(--accent)">Delete everything</div><div class="r-sub">Removes every menu, hit and setting on this device.</div></div>
-        <button class="btn danger" data-act="wipe">Delete</button>
+        <div><div class="r-label" style="color:var(--accent)">Удалить всё</div><div class="r-sub">Стирает все меню, хиты и настройки на этом устройстве.</div></div>
+        <button class="btn danger" data-act="wipe">Удалить</button>
       </div>
     </div>
 
     <div class="about">
-      <span>Menu v${APP_VERSION} · made for the space between two scrolls</span>
-      <span>Local-first. No tracking.</span>
+      <span>Меню v${APP_VERSION} · для паузы между двумя скроллами</span>
+      <span>Локально. Без слежки.</span>
     </div>
   </div>`;
 }
@@ -684,14 +712,14 @@ function viewSettings() {
 
 function viewEdit(menu) {
   return `<div class="page page-edit">
-    <div class="crumb"><a href="#/m/${menu.id}">${esc(menu.title)}</a><span class="sep">/</span><span class="cur">Edit</span></div>
+    <div class="crumb"><a href="#/m/${menu.id}">${esc(menu.title)}</a><span class="sep">/</span><span class="cur">Правка</span></div>
     <div class="edit-head">
       <div style="flex:1;min-width:0">
-        <label class="eyebrow" for="menu-title">Menu name</label>
+        <label class="eyebrow" for="menu-title">Название меню</label>
         <input id="menu-title" class="title-input" value="${esc(menu.title)}" data-act="edit-menu-title" data-menu="${menu.id}" maxlength="48" autocomplete="off" spellcheck="false">
-        <div class="save-state" id="save-state"><span class="dot"></span><span>Saves automatically</span></div>
+        <div class="save-state" id="save-state"><span class="dot"></span><span>Сохраняется само</span></div>
       </div>
-      <a class="btn primary" href="#/m/${menu.id}">Done</a>
+      <a class="btn primary" href="#/m/${menu.id}">Готово</a>
     </div>
 
     <div class="edit-list">
@@ -699,13 +727,13 @@ function viewEdit(menu) {
     </div>
 
     <form class="add-inline" data-form="add-section" data-menu="${menu.id}" style="margin-top:24px">
-      <input name="title" placeholder="Add a section — Starters, Specials…" maxlength="28" autocomplete="off">
-      <button class="btn" type="submit">Add section</button>
+      <input name="title" placeholder="Добавить раздел — закуски, особое…" maxlength="28" autocomplete="off">
+      <button class="btn" type="submit">Добавить раздел</button>
     </form>
 
     <div class="edit-foot">
-      <span class="hint">Reorder with the arrows. Tap ⋯ on an idea to add a note or move it.</span>
-      <button class="btn danger" data-act="delete-menu" data-menu="${menu.id}">Delete menu</button>
+      <span class="hint">Меняйте порядок стрелками. Нажмите ⋯ у идеи, чтобы добавить заметку или переставить её.</span>
+      <button class="btn danger" data-act="delete-menu" data-menu="${menu.id}">Удалить меню</button>
     </div>
   </div>`;
 }
@@ -714,26 +742,26 @@ function editSection(menu, section, index) {
   const items = section.items
     .map((item) => `<div class="edit-item">
       <span class="bullet" aria-hidden="true"></span>
-      <input class="item-input ${item.note ? 'has-note' : ''}" value="${esc(item.label)}" data-act="edit-item-label" data-menu="${menu.id}" data-sec="${section.id}" data-item="${item.id}" maxlength="60" autocomplete="off" aria-label="Idea">
-      ${item.note ? '<span class="item-note-chip">NOTE</span>' : ''}
-      <button class="mini-btn" data-act="item-sheet" data-menu="${menu.id}" data-sec="${section.id}" data-item="${item.id}" aria-label="Options for ${esc(item.label)}">${icons.more}</button>
+      <input class="item-input ${item.note ? 'has-note' : ''}" value="${esc(item.label)}" data-act="edit-item-label" data-menu="${menu.id}" data-sec="${section.id}" data-item="${item.id}" maxlength="60" autocomplete="off" aria-label="Идея">
+      ${item.note ? '<span class="item-note-chip">ЗАМЕТКА</span>' : ''}
+      <button class="mini-btn" data-act="item-sheet" data-menu="${menu.id}" data-sec="${section.id}" data-item="${item.id}" aria-label="Действия: ${esc(item.label)}">${icons.more}</button>
     </div>`)
     .join('');
 
   return `<section class="edit-sec">
     <div class="edit-sec-head">
-      <input class="sec-input" value="${esc(section.title)}" placeholder="${menu.kind === 'list' ? 'Optional heading' : 'Section name'}" data-act="edit-sec-title" data-menu="${menu.id}" data-sec="${section.id}" maxlength="28" autocomplete="off" aria-label="Section name">
+      <input class="sec-input" value="${esc(section.title)}" placeholder="${menu.kind === 'list' ? 'Заголовок необязателен' : 'Название раздела'}" data-act="edit-sec-title" data-menu="${menu.id}" data-sec="${section.id}" maxlength="28" autocomplete="off" aria-label="Название раздела">
       <span class="sec-count">${section.items.length}</span>
       <div class="sec-tools">
-        <button class="mini-btn" data-act="sec-up" data-menu="${menu.id}" data-sec="${section.id}" aria-label="Move section up" ${index === 0 ? 'disabled' : ''}>${icons.up}</button>
-        <button class="mini-btn" data-act="sec-down" data-menu="${menu.id}" data-sec="${section.id}" aria-label="Move section down" ${index === menu.sections.length - 1 ? 'disabled' : ''}>${icons.down}</button>
-        <button class="mini-btn del" data-act="sec-delete" data-menu="${menu.id}" data-sec="${section.id}" aria-label="Delete section">${icons.trash}</button>
+        <button class="mini-btn" data-act="sec-up" data-menu="${menu.id}" data-sec="${section.id}" aria-label="Раздел выше" ${index === 0 ? 'disabled' : ''}>${icons.up}</button>
+        <button class="mini-btn" data-act="sec-down" data-menu="${menu.id}" data-sec="${section.id}" aria-label="Раздел ниже" ${index === menu.sections.length - 1 ? 'disabled' : ''}>${icons.down}</button>
+        <button class="mini-btn del" data-act="sec-delete" data-menu="${menu.id}" data-sec="${section.id}" aria-label="Удалить раздел">${icons.trash}</button>
       </div>
     </div>
     <div class="edit-items">${items}</div>
     <form class="add-inline" data-form="add-item" data-menu="${menu.id}" data-sec="${section.id}">
-      <input name="label" placeholder="Add an idea…" maxlength="60" autocomplete="off">
-      <button class="btn" type="submit">Add</button>
+      <input name="label" placeholder="Добавить идею…" maxlength="60" autocomplete="off">
+      <button class="btn" type="submit">Добавить</button>
     </form>
   </section>`;
 }
@@ -807,22 +835,22 @@ function closeSheet(instant = false) {
 function openNewMenuSheet() {
   openSheet(
     `<div class="sheet-grab"></div>
-    <p class="eyebrow">New</p>
-    <h2 class="sheet-title">Start a menu</h2>
+    <p class="eyebrow">Новое</p>
+    <h2 class="sheet-title">Новое меню</h2>
     <form class="sheet-body" id="new-menu-form">
       <div>
-        <label class="field-label" for="nm-name">Name</label>
-        <input class="field" id="nm-name" name="name" placeholder="Sunday ideas" maxlength="48" autocomplete="off" required>
+        <label class="field-label" for="nm-name">Название</label>
+        <input class="field" id="nm-name" name="name" placeholder="Воскресные идеи" maxlength="48" autocomplete="off" required>
       </div>
       <div>
-        <span class="field-label">Layout</span>
-        <div class="seg" role="group" aria-label="Layout">
-          <button type="button" data-kind="menu" aria-pressed="true">Dopamine menu</button>
-          <button type="button" data-kind="list" aria-pressed="false">Collection</button>
+        <span class="field-label">Тип</span>
+        <div class="seg" role="group" aria-label="Тип меню">
+          <button type="button" data-kind="menu" aria-pressed="true">Меню</button>
+          <button type="button" data-kind="list" aria-pressed="false">Коллекция</button>
         </div>
-        <p class="hint" id="nm-hint" style="margin-top:10px">Starters, mains, sides, desserts, specials — the classic five.</p>
+        <p class="hint" id="nm-hint" style="margin-top:10px">Закуски, основное, гарниры, десерты, особое — классическая пятёрка.</p>
       </div>
-      <button class="btn primary block" type="submit">Create menu</button>
+      <button class="btn primary block" type="submit">Создать меню</button>
     </form>`,
     {
       onMount(sheet) {
@@ -833,13 +861,13 @@ function openNewMenuSheet() {
             $$('[data-kind]', sheet).forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
             $('#nm-hint', sheet).textContent =
               kind === 'menu'
-                ? 'Starters, mains, sides, desserts, specials — the classic five.'
-                : 'A flat list for places, pieces, films — anything you want to remember.';
+                ? 'Закуски, основное, гарниры, десерты, особое — классическая пятёрка.'
+                : 'Плоский список для мест, пьес, фильмов — всего, что хочется запомнить.';
           })
         );
         $('#new-menu-form', sheet).addEventListener('submit', (event) => {
           event.preventDefault();
-          const name = $('#nm-name', sheet).value.trim() || 'Untitled menu';
+          const name = $('#nm-name', sheet).value.trim() || 'Меню без названия';
           const menu = {
             id: uid(),
             title: name,
@@ -850,7 +878,7 @@ function openNewMenuSheet() {
             sections:
               kind === 'list'
                 ? [{ id: uid(), title: '', items: [] }]
-                : ['Starters', 'Mains', 'Sides', 'Desserts', 'Specials'].map((title) => ({ id: uid(), title, items: [] })),
+                : ['Закуски', 'Основное', 'Гарниры', 'Десерты', 'Особое'].map((title) => ({ id: uid(), title, items: [] })),
           };
           state.menus.push(menu);
           save();
@@ -872,24 +900,24 @@ function openItemSheet(menu, section, item) {
         <p class="eyebrow">${esc(section.title || menu.title)}</p>
         <h2 class="sheet-title">${esc(item.label)}</h2>
         ${item.note ? `<p class="sheet-note">${esc(item.note)}</p>` : ''}
-        ${item.done ? `<p class="sheet-note mono" style="color:var(--accent);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase">Done ${relativeTime(item.doneAt)}</p>` : ''}
+        ${item.done ? `<p class="sheet-note mono" style="color:var(--accent);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase">Готово ${relativeTime(item.doneAt)}</p>` : ''}
       </div>
-      <button class="icon-btn" data-close aria-label="Close">${icons.close}</button>
+      <button class="icon-btn" data-close aria-label="Закрыть">${icons.close}</button>
     </div>
     <div class="sheet-body">
       <div>
-        <span class="field-label">Start a hit</span>
+        <span class="field-label">Начать хит</span>
         <div class="dur-row">
-          ${[1, 5, 10, 20].map((m) => `<button class="chip ${m === defaultMin ? 'on' : ''}" data-hit="${m}">${m} min</button>`).join('')}
+          ${[1, 5, 10, 20].map((m) => `<button class="chip ${m === defaultMin ? 'on' : ''}" data-hit="${m}">${m} мин</button>`).join('')}
         </div>
       </div>
-      <p class="hint">A hit is a few minutes doing the thing — not watching a video about the thing.</p>
+      <p class="hint">Хит — это несколько минут, когда вы делаете вещь, а не смотрите видео о ней.</p>
     </div>
     <div class="sheet-actions">
-      <button class="btn primary block" data-hit="${defaultMin}">Start ${defaultMin} min hit</button>
+      <button class="btn primary block" data-hit="${defaultMin}">Начать хит · ${defaultMin} мин</button>
       <div style="display:flex;gap:8px">
-        <button class="btn block" data-toggle-done>${item.done ? 'Mark not done' : 'Mark done'}</button>
-        <button class="btn block" data-edit-item>Edit</button>
+        <button class="btn block" data-toggle-done>${item.done ? 'Снять отметку' : 'Отметить готовым'}</button>
+        <button class="btn block" data-edit-item>Изменить</button>
       </div>
     </div>`,
     {
@@ -913,27 +941,27 @@ function openItemSheet(menu, section, item) {
 
 function openAddIdeaSheet(menu, section) {
   if (!menu) return;
-  if (!menu.sections.length) menu.sections.push({ id: uid(), title: menu.kind === 'list' ? '' : 'New section', items: [] });
+  if (!menu.sections.length) menu.sections.push({ id: uid(), title: menu.kind === 'list' ? '' : 'Новый раздел', items: [] });
   openSheet(
     `<div class="sheet-grab"></div>
-    <p class="eyebrow">New idea</p>
-    <h2 class="sheet-title">Add to ${esc(menu.title)}</h2>
+    <p class="eyebrow">Новая идея</p>
+    <h2 class="sheet-title">Добавить в «${esc(menu.title)}»</h2>
     <form class="sheet-body" id="add-idea-form">
       <div>
-        <label class="field-label" for="ai-label">Idea</label>
-        <input class="field" id="ai-label" name="label" placeholder="Make a cup of coffee" maxlength="60" autocomplete="off" required>
+        <label class="field-label" for="ai-label">Идея</label>
+        <input class="field" id="ai-label" name="label" placeholder="Сварить кофе" maxlength="60" autocomplete="off" required>
       </div>
       <div>
-        <label class="field-label" for="ai-note">Note — optional</label>
-        <input class="field" id="ai-note" name="note" placeholder="Where, with whom, why" maxlength="80" autocomplete="off">
+        <label class="field-label" for="ai-note">Заметка — необязательно</label>
+        <input class="field" id="ai-note" name="note" placeholder="Где, с кем, зачем" maxlength="80" autocomplete="off">
       </div>
       <div>
-        <label class="field-label" for="ai-sec">Section</label>
+        <label class="field-label" for="ai-sec">Раздел</label>
         <select class="field" id="ai-sec" name="sec">
-          ${menu.sections.map((s) => `<option value="${s.id}" ${section && s.id === section.id ? 'selected' : ''}>${esc(s.title || 'Untitled')}</option>`).join('')}
+          ${menu.sections.map((s) => `<option value="${s.id}" ${section && s.id === section.id ? 'selected' : ''}>${esc(s.title || 'Без названия')}</option>`).join('')}
         </select>
       </div>
-      <button class="btn primary block" type="submit">Add idea</button>
+      <button class="btn primary block" type="submit">Добавить идею</button>
     </form>`,
     {
       onMount(sheet) {
@@ -947,7 +975,7 @@ function openAddIdeaSheet(menu, section) {
           save();
           closeSheet();
           render({ keepScroll: true });
-          toast(`“${label}” added`);
+          toast(`«${label}» добавлено`);
         });
       },
     }
@@ -960,17 +988,17 @@ function openMenuSheet(menu) {
     `<div class="sheet-grab"></div>
     <div class="sheet-head">
       <div>
-        <p class="eyebrow">Menu</p>
+        <p class="eyebrow">Меню</p>
         <h2 class="sheet-title">${esc(menu.title)}</h2>
       </div>
-      <button class="icon-btn" data-close aria-label="Close">${icons.close}</button>
+      <button class="icon-btn" data-close aria-label="Закрыть">${icons.close}</button>
     </div>
     <div class="sheet-actions">
-      <button class="btn block" data-go-edit>${icons.edit}<span>Edit menu</span></button>
-      <button class="btn block" data-widget>${icons.grid}<span>Use in widget</span></button>
-      <button class="btn block" data-clear-done>${icons.check}<span>Clear done marks</span></button>
-      <button class="btn block" data-export-menu>${icons.install}<span>Export this menu</span></button>
-      <button class="btn block danger" data-delete-menu>${icons.trash}<span>Delete menu</span></button>
+      <button class="btn block" data-go-edit>${icons.edit}<span>Изменить меню</span></button>
+      <button class="btn block" data-widget>${icons.grid}<span>Показать в виджете</span></button>
+      <button class="btn block" data-clear-done>${icons.check}<span>Снять отметки</span></button>
+      <button class="btn block" data-export-menu>${icons.install}<span>Экспорт меню</span></button>
+      <button class="btn block danger" data-delete-menu>${icons.trash}<span>Удалить меню</span></button>
     </div>`,
     {
       onMount(sheet) {
@@ -994,21 +1022,21 @@ function openMenuSheet(menu) {
           save();
           closeSheet();
           render({ keepScroll: true });
-          toast(cleared ? `${cleared} marks cleared` : 'Nothing to clear');
+          toast(cleared ? `Снято отметок: ${cleared}` : 'Нечего снимать');
         });
         $('[data-export-menu]', sheet).addEventListener('click', () => {
           downloadJSON({ app: 'menu', version: 1, menu }, `menu-${slug(menu.title)}.json`);
-          toast('Menu exported');
+          toast('Меню экспортировано');
         });
         $('[data-delete-menu]', sheet).addEventListener('click', () => {
           closeSheet(true);
-          confirmSheet(`Delete “${menu.title}”?`, 'The menu and its ideas will be removed.', 'Delete menu', () => {
+          confirmSheet(`Удалить «${menu.title}»?`, 'Меню и все его идеи исчезнут.', 'Удалить меню', () => {
             const snapshot = JSON.stringify(state);
             state.menus = state.menus.filter((m) => m.id !== menu.id);
             if (state.settings.widgetMenuId === menu.id) state.settings.widgetMenuId = state.menus[0]?.id || null;
             save();
             go('#/');
-            toast('Menu deleted', 'Undo', () => {
+            toast('Меню удалено', 'Отменить', () => {
               state = normalize(JSON.parse(snapshot));
               saveNow();
               render();
@@ -1023,31 +1051,31 @@ function openMenuSheet(menu) {
 function openItemEditor(menu, section, item) {
   openSheet(
     `<div class="sheet-grab"></div>
-    <p class="eyebrow">Edit idea</p>
+    <p class="eyebrow">Правка идеи</p>
     <form class="sheet-body" id="item-edit-form">
       <div>
-        <label class="field-label" for="ie-label">Idea</label>
+        <label class="field-label" for="ie-label">Идея</label>
         <input class="field" id="ie-label" name="label" value="${esc(item.label)}" maxlength="60" autocomplete="off">
       </div>
       <div>
-        <label class="field-label" for="ie-note">Note — optional</label>
-        <input class="field" id="ie-note" name="note" value="${esc(item.note)}" placeholder="Where, with whom, why" maxlength="80" autocomplete="off">
+        <label class="field-label" for="ie-note">Заметка — необязательно</label>
+        <input class="field" id="ie-note" name="note" value="${esc(item.note)}" placeholder="Где, с кем, зачем" maxlength="80" autocomplete="off">
       </div>
       <div class="dur-row">
-        <button type="button" class="chip" data-move="-1">↑ Move up</button>
-        <button type="button" class="chip" data-move="1">↓ Move down</button>
-        <button type="button" class="chip" data-remove style="color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent)">Delete</button>
+        <button type="button" class="chip" data-move="-1">↑ Выше</button>
+        <button type="button" class="chip" data-move="1">↓ Ниже</button>
+        <button type="button" class="chip" data-remove style="color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent)">Удалить</button>
       </div>
     </form>
     <div class="sheet-actions">
-      <button class="btn primary block" data-save>Done</button>
+      <button class="btn primary block" data-save>Готово</button>
     </div>`,
     {
       onMount(sheet) {
         const labelInput = $('#ie-label', sheet);
         const noteInput = $('#ie-note', sheet);
         const apply = () => {
-          item.label = labelInput.value.trim() || 'Untitled';
+          item.label = labelInput.value.trim() || 'Без названия';
           item.note = noteInput.value.trim();
           touchMenu(menu);
           save();
@@ -1079,7 +1107,7 @@ function openItemEditor(menu, section, item) {
           save();
           closeSheet();
           render({ keepScroll: true });
-          toast('Idea removed', 'Undo', () => {
+          toast('Идея удалена', 'Отменить', () => {
             state = normalize(JSON.parse(snapshot));
             saveNow();
             render({ keepScroll: true });
@@ -1093,12 +1121,12 @@ function openItemEditor(menu, section, item) {
 function confirmSheet(title, body, confirmLabel, onConfirm) {
   openSheet(
     `<div class="sheet-grab"></div>
-    <p class="eyebrow">Are you sure</p>
+    <p class="eyebrow">Точно?</p>
     <h2 class="sheet-title">${esc(title)}</h2>
     <p class="sheet-note">${esc(body)}</p>
     <div class="sheet-actions">
       <button class="btn danger block" data-confirm>${esc(confirmLabel)}</button>
-      <button class="btn block" data-close>Cancel</button>
+      <button class="btn block" data-close>Отмена</button>
     </div>`,
     {
       onMount(sheet) {
@@ -1116,32 +1144,32 @@ function openInstallSheet() {
   const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   openSheet(
     `<div class="sheet-grab"></div>
-    <p class="eyebrow">Install</p>
-    <h2 class="sheet-title">Put Menu on your home screen</h2>
+    <p class="eyebrow">Установка</p>
+    <h2 class="sheet-title">Меню на главном экране</h2>
     <div class="sheet-body">
-      <div class="row"><div><div class="r-label">${ios ? 'iPhone & iPad' : 'iPhone / Android'}</div><div class="r-sub">${ios ? 'Tap Share, then “Add to Home Screen”.' : 'Open the browser menu and choose “Install app” or “Add to Home screen”.'}</div></div><span class="mono muted" style="font-size:11px">01</span></div>
-      <div class="row"><div><div class="r-label">Desktop</div><div class="r-sub">Click the install icon in the address bar, or open the browser menu → Install.</div></div><span class="mono muted" style="font-size:11px">02</span></div>
-      <div class="row"><div><div class="r-label">Then</div><div class="r-sub">Long-press your home screen and add the Menu widget.</div></div><span class="mono muted" style="font-size:11px">03</span></div>
+      <div class="row"><div><div class="r-label">${ios ? 'iPhone и iPad' : 'iPhone / Android'}</div><div class="r-sub">${ios ? 'Нажмите «Поделиться», затем «На экран Домой».' : 'Откройте меню браузера и выберите «Установить приложение» или «На главный экран».'}</div></div><span class="mono muted" style="font-size:11px">01</span></div>
+      <div class="row"><div><div class="r-label">Компьютер</div><div class="r-sub">Нажмите значок установки в адресной строке или откройте меню браузера → «Установить».</div></div><span class="mono muted" style="font-size:11px">02</span></div>
+      <div class="row"><div><div class="r-label">Дальше</div><div class="r-sub">Зажмите главный экран и добавьте виджет «Меню».</div></div><span class="mono muted" style="font-size:11px">03</span></div>
     </div>
-    <div class="sheet-actions"><button class="btn primary block" data-close>Got it</button></div>`
+    <div class="sheet-actions"><button class="btn primary block" data-close>Понятно</button></div>`
   );
 }
 
 function openHowItWorks() {
   openSheet(
     `<div class="sheet-grab"></div>
-    <p class="eyebrow">The idea</p>
-    <h2 class="sheet-title">What is a dopamine menu?</h2>
+    <p class="eyebrow">Идея</p>
+    <h2 class="sheet-title">Что такое допаминовое меню?</h2>
     <div class="sheet-body">
-      <p class="hint" style="font-size:14px;color:var(--ink-soft)">A dopamine menu is a list of small, accessible pleasures, sorted the way a restaurant sorts food. When you’re bored, restless or about to open another feed, you order something from the menu instead.</p>
-      <div class="row"><div><div class="r-label">Starters</div><div class="r-sub">Quick resets. Under two minutes: stretch, water, sunlight.</div></div></div>
-      <div class="row"><div><div class="r-label">Mains</div><div class="r-sub">Things that take real time and attention.</div></div></div>
-      <div class="row"><div><div class="r-label">Sides</div><div class="r-sub">Small things that pair well with a main.</div></div></div>
-      <div class="row"><div><div class="r-label">Desserts</div><div class="r-sub">Pure comfort. Enjoy it on purpose, not by accident.</div></div></div>
-      <div class="row"><div><div class="r-label">Specials</div><div class="r-sub">Rare treats. Keep them rare.</div></div></div>
-      <p class="hint" style="font-size:13px">Keep each section to three or five things. Tap an idea, start a hit timer, and give it your whole attention. That’s the whole app.</p>
+      <p class="hint" style="font-size:14px;color:var(--ink-soft)">Допаминовое меню — список небольших и доступных удовольствий, разложенных так же, как в ресторане раскладывают еду. Когда скучно, неусидчиво или рука тянется открыть очередную ленту, вы заказываете что-то из меню.</p>
+      <div class="row"><div><div class="r-label">Закуски</div><div class="r-sub">Быстрая перезагрузка. Меньше двух минут: потянуться, вода, солнце.</div></div></div>
+      <div class="row"><div><div class="r-label">Основное</div><div class="r-sub">То, что требует настоящего времени и внимания.</div></div></div>
+      <div class="row"><div><div class="r-label">Гарниры</div><div class="r-sub">Мелочи, которые хорошо идут с основным.</div></div></div>
+      <div class="row"><div><div class="r-label">Десерты</div><div class="r-sub">Чистый комфорт. Радуйте себя намеренно, а не случайно.</div></div></div>
+      <div class="row"><div><div class="r-label">Особое</div><div class="r-sub">Редкие радости. Пусть такими и остаются.</div></div></div>
+      <p class="hint" style="font-size:13px">Держите в каждом разделе по три-пять пунктов. Нажмите на идею, запустите таймер хита и отдайте ей всё внимание. Это всё приложение.</p>
     </div>
-    <div class="sheet-actions"><button class="btn primary block" data-close>Close</button></div>`
+    <div class="sheet-actions"><button class="btn primary block" data-close>Закрыть</button></div>`
   );
 }
 
@@ -1202,10 +1230,10 @@ function startTimer(menu, section, item, minutes) {
 }
 
 function timerHTML(timer) {
-  return `<div class="timer" role="dialog" aria-modal="true" aria-label="Hit timer">
+  return `<div class="timer" role="dialog" aria-modal="true" aria-label="Таймер хита">
     <div class="timer-top">
-      <span class="eyebrow">${esc(timer.section?.title || 'On the menu')}</span>
-      <button class="icon-btn" data-timer="close" aria-label="Close timer">${icons.close}</button>
+      <span class="eyebrow">${esc(timer.section?.title || 'Из меню')}</span>
+      <button class="icon-btn" data-timer="close" aria-label="Закрыть таймер">${icons.close}</button>
     </div>
     <div class="timer-core">
       <div class="ring">
@@ -1215,15 +1243,15 @@ function timerHTML(timer) {
         </svg>
         <div class="ring-inner">
           <span class="count" id="t-count">${fmtTime(timer.remain)}</span>
-          <span class="ring-label">Min left</span>
+          <span class="ring-label">Осталось</span>
         </div>
       </div>
       <h2 class="timer-title">${esc(timer.item.label)}</h2>
     </div>
     <div class="timer-actions">
-      <button class="btn" data-timer="toggle" id="t-toggle">Pause</button>
-      <button class="btn" data-timer="plus">+1 min</button>
-      <button class="btn primary" data-timer="finish">Finish</button>
+      <button class="btn" data-timer="toggle" id="t-toggle">Пауза</button>
+      <button class="btn" data-timer="plus">+1 мин</button>
+      <button class="btn primary" data-timer="finish">Готово</button>
     </div>
   </div>`;
 }
@@ -1256,18 +1284,18 @@ function completeTimer() {
 }
 
 function showTimerDone(label, minutes) {
-  overlay.innerHTML = `<div class="timer is-done" role="dialog" aria-modal="true" aria-label="Hit complete">
+  overlay.innerHTML = `<div class="timer is-done" role="dialog" aria-modal="true" aria-label="Хит закрыт">
     <div class="timer-top">
-      <span class="eyebrow">Hit complete</span>
-      <button class="icon-btn" data-timer="close" aria-label="Close timer">${icons.close}</button>
+      <span class="eyebrow">Хит закрыт</span>
+      <button class="icon-btn" data-timer="close" aria-label="Закрыть таймер">${icons.close}</button>
     </div>
     <div class="timer-core" style="gap:14px">
       <div class="done-mark" aria-hidden="true"></div>
-      <div class="done-title">Nice.</div>
-      <p class="done-sub">${esc(label)} · ${minutes} min off the feed</p>
+      <div class="done-title">Хорошо.</div>
+      <p class="done-sub">${esc(label)} · ${minutes} ${ruPlural(minutes, 'минута', 'минуты', 'минут')} без скроллинга</p>
     </div>
     <div class="timer-actions">
-      <button class="btn primary" data-timer="close">Back to menu</button>
+      <button class="btn primary" data-timer="close">К меню</button>
     </div>
   </div>`;
   vibrate([18, 60, 24]);
@@ -1295,7 +1323,7 @@ function timerAction(action) {
       activeTimer.endAt = Date.now() + activeTimer.remain * 1000;
     }
     const btn = $('#t-toggle');
-    if (btn) btn.textContent = activeTimer.paused ? 'Resume' : 'Pause';
+    if (btn) btn.textContent = activeTimer.paused ? 'Продолжить' : 'Пауза';
     updateTimerUI();
     vibrate(6);
     return;
@@ -1349,7 +1377,7 @@ function surprise(menu) {
   const pool = allItems(menu).filter((item) => !item.done);
   const candidates = pool.length ? pool : allItems(menu);
   if (!candidates.length) {
-    toast('Put something on the menu first');
+    toast('Сначала добавьте что-нибудь в меню');
     return;
   }
   const item = candidates[Math.floor(Math.random() * candidates.length)];
@@ -1375,7 +1403,7 @@ function deleteSection(menu, section) {
   touchMenu(menu);
   save();
   render({ keepScroll: true });
-  toast('Section deleted', 'Undo', () => {
+  toast('Раздел удалён', 'Отменить', () => {
     state = normalize(JSON.parse(snapshot));
     saveNow();
     render({ keepScroll: true });
@@ -1383,13 +1411,13 @@ function deleteSection(menu, section) {
 }
 
 function deleteMenuFlow(menu) {
-  confirmSheet(`Delete “${menu.title}”?`, 'The menu and its ideas will be removed from this device.', 'Delete menu', () => {
+  confirmSheet(`Удалить «${menu.title}»?`, 'Меню и все его идеи исчезнут с этого устройства.', 'Удалить меню', () => {
     const snapshot = JSON.stringify(state);
     state.menus = state.menus.filter((m) => m.id !== menu.id);
     if (state.settings.widgetMenuId === menu.id) state.settings.widgetMenuId = state.menus[0]?.id || null;
     save();
     go('#/');
-    toast('Menu deleted', 'Undo', () => {
+    toast('Меню удалено', 'Отменить', () => {
       state = normalize(JSON.parse(snapshot));
       saveNow();
       render();
@@ -1400,7 +1428,7 @@ function deleteMenuFlow(menu) {
 /* ---------------- data ---------------- */
 
 const slug = (text) =>
-  String(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'menu';
+  String(text).toLowerCase().replace(/[^a-z0-9а-яё]+/g, '-').replace(/^-+|-+$/g, '') || 'меню';
 
 function downloadJSON(data, filename) {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -1416,7 +1444,7 @@ function downloadJSON(data, filename) {
 
 function exportAll() {
   downloadJSON({ app: 'menu', version: 1, exportedAt: new Date().toISOString(), state }, `menu-backup-${new Date().toISOString().slice(0, 10)}.json`);
-  toast('Backup downloaded');
+  toast('Резервная копия скачана');
 }
 
 function handleImport(file) {
@@ -1429,9 +1457,9 @@ function handleImport(file) {
       state = normalize(incoming);
       saveNow();
       render();
-      toast('Backup imported');
+      toast('Резервная копия восстановлена');
     } catch {
-      toast('That file doesn’t look like a Menu backup');
+      toast('Это не похоже на резервную копию «Меню»');
     }
   };
   reader.readAsText(file);
@@ -1448,7 +1476,7 @@ function restoreSamples() {
   });
   saveNow();
   render({ keepScroll: true });
-  toast(added ? `${added} starter menu${added > 1 ? 's' : ''} restored` : 'Starter menus are already here');
+  toast(added ? `Примеры возвращены: ${added}` : 'Примеры уже на месте');
 }
 
 /* ---------------- install / pwa ---------------- */
@@ -1464,7 +1492,7 @@ window.addEventListener('beforeinstallprompt', (event) => {
 
 async function installApp() {
   if (isStandalone()) {
-    toast('Menu is already installed');
+    toast('Меню уже установлено');
     return;
   }
   if (deferredPrompt) {
@@ -1564,7 +1592,7 @@ function handleAction(el) {
       restoreSamples();
       break;
     case 'wipe':
-      confirmSheet('Delete everything?', 'Every menu, idea and hit on this device will be erased. This cannot be undone.', 'Delete everything', () => {
+      confirmSheet('Удалить всё?', 'Все меню, идеи и хиты на этом устройстве будут стёрты. Отменить это нельзя.', 'Удалить всё', () => {
         const fresh = seedState();
         fresh.menus = [];
         fresh.hits = [];
@@ -1572,7 +1600,7 @@ function handleAction(el) {
         saveNow();
         go('#/');
         render();
-        toast('Everything deleted');
+        toast('Всё удалено');
       });
       break;
     default:
@@ -1591,11 +1619,11 @@ function flashSaved() {
   if (!el) return;
   const label = el.querySelector('span:last-child');
   el.classList.add('saved');
-  if (label) label.textContent = 'Saved';
+  if (label) label.textContent = 'Сохранено';
   clearTimeout(flashSaved.timeout);
   flashSaved.timeout = setTimeout(() => {
     el.classList.remove('saved');
-    if (label) label.textContent = 'Saves automatically';
+    if (label) label.textContent = 'Сохраняется само';
   }, 1400);
 }
 
@@ -1663,7 +1691,7 @@ app.addEventListener('submit', (event) => {
     again?.querySelector('input')?.focus();
   } else if (formType === 'add-section') {
     const input = form.querySelector('input[name="title"]');
-    const title = input.value.trim() || 'Untitled';
+    const title = input.value.trim() || 'Без названия';
     const section = { id: uid(), title, items: [] };
     menu.sections.push(section);
     touchMenu(menu);
