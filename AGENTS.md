@@ -57,3 +57,21 @@ Playwright is available (`pip install playwright`, use `executable_path="/usr/bi
 `args=["--no-sandbox"]`) for screenshots, console-error checks, offline reload, and
 service-worker assertions. `python3 -m http.server` sets no cache headers, so a reload
 picks up changes immediately.
+
+## Publishing
+
+Repo: https://github.com/Chr0mat1x/dopamine-menu (public, branch `main`, Pages from root).
+App: https://chr0mat1x.github.io/dopamine-menu/ · landing: `/site/` · releases: `/releases`.
+
+- Push with `git push https://x-access-token:$GITHUB_TOKEN@github.com/Chr0mat1x/dopamine-menu.git master:main`
+  (the local branch is `master`). The token is a GitHub App installation token: it can push and
+  create releases, but **cannot create repositories or enable Pages** (`403 Resource not accessible
+  by integration`). Those need a human click or a PAT with `repo` scope.
+- `.nojekyll` at the root keeps the branch deployment byte-identical; Pages is enabled manually
+  under Settings → Pages → Deploy from a branch → `main` / `(root)`.
+- Release flow: bump `APP_VERSION` in `assets/app.js`, bump `versionCode`/`versionName` in
+  `mobile/android/app/build.gradle`, rebuild and sign, then
+  `git tag -f v<version> && gh release create v<version> dist/menu-<version>.apk`.
+  Bump `CACHE` in `sw.js` whenever cached assets change, otherwise installed PWAs keep the old files.
+- `site/` is hand-written HTML that reuses `../assets/fonts`; screenshots live in `site/img/*.jpg`
+  (720 px wide, quality 84 — PNG was 6× heavier because of the paper grain).
